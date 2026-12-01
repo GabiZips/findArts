@@ -64,6 +64,17 @@ impl Library {
             .map_err(err)?;
         rows.collect::<Result<_, _>>().map_err(err)
     }
+    pub fn is_empty(&self) -> R<bool> {
+        self.db
+            .query_row(
+                "SELECT NOT EXISTS(SELECT 1 FROM names)
+                    AND NOT EXISTS(SELECT 1 FROM posts)
+                    AND NOT EXISTS(SELECT 1 FROM members)",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(err)
+    }
     pub fn set(&self, k: &str, n: &str, v: &str) -> R<()> {
         if n.trim().is_empty() {
             return Err("Informe o nome".into());

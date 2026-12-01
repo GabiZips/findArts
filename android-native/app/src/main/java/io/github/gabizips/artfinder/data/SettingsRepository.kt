@@ -23,7 +23,6 @@ class SettingsRepository(private val context: Context) {
     private val credentialsKey = stringPreferencesKey("encrypted_credentials_v1")
     private val galleryKey = stringPreferencesKey("gallery_v1")
     private val collectionsKey = stringPreferencesKey("collections_v1")
-    private val legacyMigrationKey = booleanPreferencesKey("legacy_python_migrated_v1")
     private val searchPagesKey = intPreferencesKey("search_pages_v1")
     private val searchSfwKey = booleanPreferencesKey("search_sfw_v1")
     private val searchSensitiveKey = booleanPreferencesKey("search_sensitive_v1")
@@ -180,36 +179,6 @@ class SettingsRepository(private val context: Context) {
             val items = JsonCodec.galleryFromJson(preferences[galleryKey].orEmpty()).filterNot { it.uid == uid }
             preferences[galleryKey] = JsonCodec.galleryToJson(items)
         }
-    }
-
-    suspend fun migrateLegacyPythonData() {
-        val preferences = context.artFinderDataStore.data.first()
-        if (preferences[legacyMigrationKey] == true) return
-        val candidates = listOf(
-            context.filesDir.resolve("app/artfinder"),
-            context.filesDir.resolve("artfinder"),
-        )
-        val legacy = candidates.firstOrNull { it.isDirectory }
-        if (legacy != null) {
-            val categories = runCatching {
-                val root = org.json.JSONObject(legacy.resolve("user_categories.json").readText())
-                JsonCodec.categoriesFromJson(root.optJSONObject("categories")?.toString().orEmpty())
-            }.getOrDefault(emptyList())
-            val credentials = runCatching {
-                legacy.resolve(".env").readLines().mapNotNull { line ->
-                    val clean = line.trim()
-                    if (clean.isBlank() || clean.startsWith('#') || '=' !in clean) return@mapNotNull null
-                    val key = clean.substringBefore('=').trim()
-                    val value = clean.substringAfter('=').trim().trim('"', '\'')
-                    if (key in ALLOWED_CREDENTIALS && value.isNotBlank()) key to value else null
-                }.toMap()
-            }.getOrDefault(emptyMap())
-            if (categories.isNotEmpty() || credentials.isNotEmpty()) {
-                importConfiguration(categories.takeIf { it.isNotEmpty() }, credentials, replace = false)
-                runCatching { legacy.resolve(".env").delete() }
-            }
-        }
-        context.artFinderDataStore.edit { it[legacyMigrationKey] = true }
     }
 
     companion object {

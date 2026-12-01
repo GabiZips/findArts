@@ -5,10 +5,6 @@ import io.github.gabizips.artfinder.data.GalleryRepository
 import io.github.gabizips.artfinder.data.PairingRepository
 import io.github.gabizips.artfinder.data.SearchRepository
 import io.github.gabizips.artfinder.data.SettingsRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 class ArtFinderApplication : Application() {
     lateinit var container: AppContainer
@@ -23,9 +19,6 @@ class ArtFinderApplication : Application() {
             search = SearchRepository(),
             gallery = GalleryRepository(this, settings),
         )
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            settings.migrateLegacyPythonData()
-        }
     }
 }
 

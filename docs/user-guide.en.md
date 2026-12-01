@@ -16,9 +16,9 @@ Official binaries are under **Assets**. For a GitHub Actions build, extract the 
 
 ## Run your first search
 
-**Windows in Rust.** Open **Search**, select **Safebooru**, enter `landscape`, and click **Search**. To combine queries, separate them with semicolons. Set a page count or select **Until the end**. The results grid offers **Compact**, **Large**, and **One per row**.
+**Windows in Rust.** Open **Search**, choose a source such as **Safebooru**, enter a tag of your choice, and click **Search**. To combine queries, separate them with semicolons. Set a page count or select **Until the end**. The results grid offers **Compact**, **Large**, and **One per row**.
 
-**Android.** Open **Tags → New**, name the category, and enter `landscape` under **Main booru tags**. Save it. In **Search**, select the category and **Safebooru**, then start the search.
+**Android.** Open **Tags → New**, name the category, and enter your tags under **Main booru tags**. Save it. In **Search**, select the category and source, then start the search.
 
 To use the same category across several sources, add source-specific queries such as another spelling or a translation. In Windows Rust, use **Settings → Categories and library** and select the category tags for that source. On Android, edit the category in **Tags** and open **Source-specific tags**.
 
@@ -38,7 +38,7 @@ On Windows, open **Settings → Credentials**, choose the field, and click **Sav
 | Safebooru and e621 | Public search requires no key. |
 | Danbooru | `DANBOORU_LOGIN` and `DANBOORU_API_KEY` for authenticated requests. Public search is also available. |
 | Gelbooru | `GELBOORU_USER_ID` and `GELBOORU_API_KEY`. |
-| Pixiv | `PIXIV_REFRESH_TOKEN`. The [optional helper from v0.11.0](https://github.com/GabiZips/findArts/blob/v0.11.0/scripts/auth/get_pixiv_token.py) can retrieve this token. |
+| Pixiv | `PIXIV_REFRESH_TOKEN` from your own account. |
 | Tumblr | `TUMBLR_API_KEY` for tag search. |
 | Bluesky | `BSKY_HANDLE` and an app password in `BSKY_PASSWORD`. Windows Rust also tries public search. |
 | DeviantArt | `DEVIANTART_CLIENT_ID` and `DEVIANTART_CLIENT_SECRET`. |

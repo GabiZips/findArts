@@ -1268,11 +1268,8 @@ fn main() -> eframe::Result {
         let check_profile = || -> std::io::Result<()> {
             let profile = tempfile::tempdir()?;
             let library = Library::open(profile.path()).map_err(std::io::Error::other)?;
-            if !library
-                .names("category")
-                .map_err(std::io::Error::other)?
-                .is_empty()
-                || library.counts().map_err(std::io::Error::other)? != (0, 0)
+            if !library.is_empty().map_err(std::io::Error::other)?
+                || library.root.join("downloads").read_dir()?.next().is_some()
             {
                 return Err(std::io::Error::other("Expected an empty ArtFinder profile"));
             }

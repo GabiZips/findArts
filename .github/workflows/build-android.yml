@@ -101,8 +101,8 @@ jobs:
           manifest="$("$build_tools/aapt" dump xmltree "$apk" AndroidManifest.xml)"
           grep -Eq 'android:allowBackup\([^)]*\)=\(type 0x12\)0x0([[:space:]]|$)' <<< "$manifest"
           listing="$(unzip -Z1 "$apk")"
-          if grep -Eq '(^|/)(\.env|user_categories\.json)$' <<< "$listing"; then
-            echo 'Local configuration files were included in the APK.' >&2
+          if grep -Eiq '(^|/)(\.env(\.[^/]+)?$|user_categories\.json$|downloads/)|\.(db|sqlite3?|keystore|jks|p12|preferences\.pb)$' <<< "$listing"; then
+            echo 'Local profile or signing files were included in the APK.' >&2
             exit 1
           fi
           "$build_tools/apksigner" verify --verbose "$apk"

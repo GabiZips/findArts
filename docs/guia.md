@@ -16,9 +16,9 @@ Os binários oficiais ficam em **Assets**. Se baixou uma compilação do GitHub 
 
 ## Fazer a primeira busca
 
-**Windows em Rust.** Vá a **Busca**, selecione **Safebooru**, digite `landscape` e clique em **Buscar**. Para combinar consultas, separe-as com ponto e vírgula. Escolha quantas páginas consultar ou marque **Até o fim**. A grade tem tamanhos **Compacta**, **Grande** e **Uma por linha**.
+**Windows em Rust.** Vá a **Busca**, selecione uma fonte como **Safebooru**, digite a tag que quer procurar e clique em **Buscar**. Para combinar consultas, separe-as com ponto e vírgula. Escolha quantas páginas consultar ou marque **Até o fim**. A grade tem tamanhos **Compacta**, **Grande** e **Uma por linha**.
 
-**Android.** Abra **Tags → Nova**, dê um nome à categoria e coloque `landscape` em **Tags principais dos boorus**. Salve. Em **Pesquisar**, selecione a categoria e **Safebooru**, e inicie a busca.
+**Android.** Abra **Tags → Nova**, dê um nome à categoria e digite suas tags em **Tags principais dos boorus**. Salve. Em **Pesquisar**, selecione a categoria e a fonte, e inicie a busca.
 
 Para usar a mesma categoria em várias fontes, adicione consultas específicas, como uma escrita alternativa ou uma tradução. No Windows em Rust, abra **Configurações → Categorias e biblioteca** e escolha **Tags por categoria** para a fonte. No Android, edite a categoria em **Tags** e abra **Tags específicas por fonte**.
 
@@ -38,7 +38,7 @@ No Windows, abra **Configurações → Credenciais**, escolha o campo e clique e
 | Safebooru e e621 | Buscas públicas sem chave. |
 | Danbooru | `DANBOORU_LOGIN` e `DANBOORU_API_KEY` para autenticar. A busca pública também está disponível. |
 | Gelbooru | `GELBOORU_USER_ID` e `GELBOORU_API_KEY`. |
-| Pixiv | `PIXIV_REFRESH_TOKEN`. O [assistente opcional da v0.11.0](https://github.com/GabiZips/findArts/blob/v0.11.0/scripts/auth/get_pixiv_token.py) pode obter esse token. |
+| Pixiv | `PIXIV_REFRESH_TOKEN` da sua própria conta. |
 | Tumblr | `TUMBLR_API_KEY` para a busca por tags. |
 | Bluesky | `BSKY_HANDLE` e uma senha de app em `BSKY_PASSWORD`. O Windows em Rust também tenta a busca pública. |
 | DeviantArt | `DEVIANTART_CLIENT_ID` e `DEVIANTART_CLIENT_SECRET`. |
