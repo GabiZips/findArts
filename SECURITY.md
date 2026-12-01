@@ -1,40 +1,19 @@
-# Security policy
+# Security policy / Política de segurança
 
-## Supported versions
+[English](#english) · [Português (Brasil)](#português-brasil)
 
-Only the latest GitHub Release is supported. Android builds remain experimental
-until a release-signed APK has passed physical-device startup and lifecycle
-tests.
+## English
 
-## Reporting a vulnerability
+Use installers from [GitHub Releases](https://github.com/GabiZips/findArts/releases). Security reports should identify the affected version, platform, and steps to reproduce.
 
-Do not open a public issue containing credentials, tokens, private artwork or a
-copy of `.env`. Use GitHub's private vulnerability reporting when it is enabled,
-or contact the repository owner privately.
+Use GitHub's private vulnerability reporting when available, or contact the repository owner privately. Share the smallest safe log excerpt. Remove passwords, refresh tokens, API keys, cookies, pairing codes, private artwork, and personal file paths before reporting.
 
-Include the affected version, operating system, reproduction steps and the
-smallest safe log excerpt. Remove passwords, refresh tokens, API keys, cookies
-and personal file paths before sending logs.
+Use pairing only on a trusted private network. If you run the legacy desktop in LAN mode, keep it on a private network and use the tokenized URL provided by the app. Keep Android debug builds separate from stable APKs. See [legacy hardening notes](docs/security-hardening.md) for technical details.
 
-## Deployment guidance
+## Português (Brasil)
 
-- Keep the default loopback-only server mode.
-- LAN mode is intended only for a trusted private network and requires the
-  tokenized URL printed by the desktop process.
-- Never port-forward ArtFinder or expose it directly to the internet.
-- Do not distribute Android debug builds as stable releases.
+Use os instaladores de [GitHub Releases](https://github.com/GabiZips/findArts/releases). Ao relatar uma falha de segurança, informe a versão, a plataforma e os passos para reproduzi-la.
 
-## Local application protections
+Use o relatório privado de vulnerabilidades do GitHub quando estiver disponível ou fale com a pessoa responsável pelo repositório em particular. Envie apenas o trecho necessário do log. Remova senhas, tokens, chaves de API, cookies, códigos de pareamento, artes privadas e caminhos pessoais.
 
-The local UI establishes an HttpOnly, SameSite Strict process session. Private
-API routes require it even on loopback. Unknown DNS Host names are rejected;
-LAN access still requires its separate token. Local scripts must bootstrap `/`
-and retain cookies before accessing private API routes.
-
-Image transports validate the connected public IP, preserve TLS hostname
-verification, and do not use environment proxies. Danbooru credentials are
-restricted to HTTPS on the exact API host. Hidden Android artwork uses an
-opaque placeholder rather than relying on platform-specific blur support.
-
-See [hardening and validation notes](docs/security-hardening.md) for tests,
-remaining limitations and migrations that have not yet been performed.
+Use o pareamento em uma rede privada de confiança. Se usar o desktop legado em modo LAN, mantenha-o em uma rede privada e use a URL com token fornecida pelo app. Mantenha builds Android de depuração separadas dos APKs estáveis. Veja as [notas de segurança do legado](docs/security-hardening.md).
