@@ -1,0 +1,42 @@
+name: "Bug report / Relatar problema"
+description: "Report something that broke. Relate algo que deixou de funcionar."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Brazilian Portuguese.
+        Você pode escrever em inglês ou português do Brasil.
+
+        Keep credentials, pairing codes and private artwork out of attachments.
+        Remova credenciais, códigos de pareamento e artes privadas dos anexos.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: "Platform / Plataforma"
+      options:
+        - "Windows (Rust)"
+        - "Windows (legacy / legado)"
+        - "Android"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "App version and OS / Versão do app e sistema"
+      placeholder: "ArtFinder v0.10.2, Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce / Passos para reproduzir"
+      description: "Include the affected source if relevant. Inclua a fonte afetada, se for relevante."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "Expected and actual behavior / Resultado esperado e observado"
+    validations:
+      required: true
