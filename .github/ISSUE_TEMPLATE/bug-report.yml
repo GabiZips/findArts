@@ -16,7 +16,6 @@ body:
       label: "Platform / Plataforma"
       options:
         - "Windows (Rust)"
-        - "Windows (legacy / legado)"
         - "Android"
     validations:
       required: true

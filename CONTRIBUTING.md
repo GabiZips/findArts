@@ -27,18 +27,9 @@ cd android-native
 
 Veja [build Android](android-native/README.md) e [assinatura do APK](docs/android-signing.md).
 
-## Código legado e documentação
+## Documentação
 
-A versão Windows anterior fica em `desktop.py`, `artfinder/`, `sources/` e `templates/`. Para mudanças que envolvam esse código, use Python 3.12 e rode os testes na raiz.
-
-```powershell
-py -3.12 -m venv venv
-venv\Scripts\python -m pip install -r requirements-dev.txt
-venv\Scripts\python -m unittest discover -s tests -v
-venv\Scripts\python -m ruff check .
-```
-
-Atualize português e inglês juntos ao alterar textos visíveis. Registre decisões de arquitetura relevantes em [docs/adr/](docs/adr/).
+Atualize português e inglês juntos ao alterar textos visíveis. Consulte o [índice da documentação](docs/README.md) para localizar o guia correspondente.
 
 ## Segurança e privacidade
 

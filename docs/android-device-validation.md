@@ -6,9 +6,11 @@ mantém configurações, credenciais e galeria interna separadas. Não desinstal
 o app normal para testar. Arquivos baixados para a galeria pública continuam
 visíveis aos demais apps de fotos.
 
-Pacote local: `dist/review/ArtFinder-Preview.apk`. É um build debug, não uma
-release assinada com a chave de distribuição. A configuração exige Android 10
-ou mais recente; isso não comprova funcionamento em todas as versões.
+Gere o APK de depuração com `gradlew.bat :app:assembleDebug` na pasta
+`android-native/`. O arquivo fica em
+`app/build/outputs/apk/debug/app-debug.apk` dentro dessa pasta. O aplicativo
+exige Android 10 ou mais recente. Valide em aparelhos com as versões que
+pretende suportar.
 
 ## Roteiro no celular
 
@@ -18,7 +20,8 @@ ou mais recente; isso não comprova funcionamento em todas as versões.
 3. Pesquisar com uma fonte e uma página; depois testar várias fontes. Conferir
    mensagens quando faltar autenticação ou quando a rede bloquear uma fonte.
 4. Tocar numa arte protegida: revelar sem ampliar. Tocar novamente: abrir.
-   Ocultar, passar à próxima arte e reativar proteção global; conferir blur.
+   Ocultar, passar à próxima arte e reativar proteção global. Conferir o
+   marcador que substitui a imagem protegida.
 5. Testar zoom, arrasto lateral, voltar, rotação e barras de sistema.
 6. Guardar numa coleção e baixar uma imagem de teste. Conferir a diferença
    entre galeria interna e Fotos/Galeria do aparelho.

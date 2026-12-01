@@ -17,7 +17,7 @@
 | Windows x64 | [Installer](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Windows-Setup.exe) · [Portable](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Windows.exe) |
 | Android 10+ | [Signed APK](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Android-10-16.apk) |
 
-Find every version and its `SHA256SUMS.txt` file under [Releases](https://github.com/GabiZips/findArts/releases). The links above point to the release marked **Latest**. The switch from legacy Windows to the Rust desktop is tracked in [PR #22](https://github.com/GabiZips/findArts/pull/22).
+Find every version and its `SHA256SUMS.txt` file under [Releases](https://github.com/GabiZips/findArts/releases). The download links above point to the latest stable release.
 
 ## Get started
 

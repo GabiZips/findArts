@@ -1,1 +1,0 @@
-"""Platform-independent product rules."""

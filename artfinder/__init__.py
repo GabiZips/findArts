@@ -1,1 +1,0 @@
-"""ArtFinder application modules."""

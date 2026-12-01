@@ -1,5 +1,0 @@
--r requirements-desktop.txt
--r requirements-ci.txt
-
-# Windows executable packaging
-pyinstaller>=6.12

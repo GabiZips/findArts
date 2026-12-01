@@ -5,8 +5,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-  - package-ecosystem: pip
-    directory: "/"
+  - package-ecosystem: cargo
+    directory: "/desktop-rust"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
