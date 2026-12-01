@@ -93,8 +93,18 @@ jobs:
           grep -Fq "package: name='io.github.gabizips.artfinder' versionCode='$version_code' versionName='$version_name'" <<< "$badging"
           grep -q "sdkVersion:'29'" <<< "$badging"
           grep -q "targetSdkVersion:'36'" <<< "$badging"
+          permissions="$("$build_tools/aapt" dump permissions "$apk")"
+          if grep -Eq "android\.permission\.(CAMERA|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)'" <<< "$permissions"; then
+            echo 'Unexpected camera or broad storage permission in the APK.' >&2
+            exit 1
+          fi
+          manifest="$("$build_tools/aapt" dump xmltree "$apk" AndroidManifest.xml)"
+          grep -Eq 'android:allowBackup\([^)]*\)=\(type 0x12\)0x0([[:space:]]|$)' <<< "$manifest"
           listing="$(unzip -Z1 "$apk")"
-          ! grep -Eq '(^|/)(\.env|user_categories\.json)$' <<< "$listing"
+          if grep -Eq '(^|/)(\.env|user_categories\.json)$' <<< "$listing"; then
+            echo 'Local configuration files were included in the APK.' >&2
+            exit 1
+          fi
           "$build_tools/apksigner" verify --verbose "$apk"
 
       - name: Upload native Android APK

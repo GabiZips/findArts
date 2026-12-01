@@ -37,8 +37,8 @@ maintenance responsibilities.
 - AES-GCM detects modification of the envelope or use of the wrong key.
 - Anyone who sees or copies the pairing code before it is used can retrieve
   and decrypt the package. The UI therefore treats it as a temporary secret.
-- The endpoint can be consumed by another LAN client as a denial of service;
-  creating a new pairing invalidates the previous session.
+- A LAN client that learns the endpoint can consume the encrypted envelope
+  before the intended device. Create a fresh code if that occurs.
 - A compromised source or destination device is outside this protocol's threat
   model. Imported values retain the existing device-local storage behavior.
 - Client isolation on public, corporate or campus Wi-Fi can block pairing even
@@ -48,7 +48,7 @@ maintenance responsibilities.
 
 - The common PC-to-phone setup requires no external server, subscription or
   project-operated credential database.
-- The desktop executable needs the `cryptography` package.
+- The Rust desktop uses the `ring` crate for encryption and authentication.
 - The Android app permits cleartext only because the temporary LAN endpoint is
   HTTP. It accepts only literal RFC1918 private IPv4 addresses and the expected
   `/v1/pair/` path before making a request.
