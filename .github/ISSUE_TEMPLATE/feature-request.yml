@@ -1,0 +1,26 @@
+name: "Feature request / Sugerir melhoria"
+description: "Suggest an improvement for ArtFinder. Sugira uma melhoria para o ArtFinder."
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: "Platform / Plataforma"
+      options:
+        - "Windows"
+        - "Android"
+        - "Both / Ambas"
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: "What are you trying to do? / O que você está tentando fazer?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "What would help? / O que ajudaria?"
+    validations:
+      required: true
