@@ -17,4 +17,4 @@ md5 = "0.7"
 keyring = { version = "3", features = ["windows-native","apple-native","sync-secret-service","crypto-rust"] }
 tempfile = "3"
 ring = "0.17"
-base64 = "0.22"
+base64 = "0.23"
