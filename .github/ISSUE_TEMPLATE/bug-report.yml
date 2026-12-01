@@ -16,7 +16,6 @@ body:
       label: "Platform / Plataforma"
       options:
         - "Windows (Rust)"
-        - "Windows (legacy / legado)"
         - "Android"
     validations:
       required: true
@@ -24,7 +23,7 @@ body:
     id: version
     attributes:
       label: "App version and OS / Versão do app e sistema"
-      placeholder: "ArtFinder v0.10.2, Windows 11"
+      placeholder: "ArtFinder v0.11.0, Windows 11"
     validations:
       required: true
   - type: textarea

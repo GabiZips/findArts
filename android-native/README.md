@@ -1,7 +1,8 @@
 # ArtFinder para Android
 
-Cliente nativo em Kotlin, Jetpack Compose e Material 3. O APK não incorpora
-Python, WebView nem depende de um servidor ArtFinder na internet.
+Cliente nativo em Kotlin, Jetpack Compose e Material 3. O aplicativo consulta as fontes de arte diretamente.
+
+[Guia de uso](../docs/guia.md) · [English user guide](../docs/user-guide.en.md)
 
 ## Estrutura
 

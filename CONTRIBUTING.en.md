@@ -27,18 +27,9 @@ cd android-native
 
 See [Android build](android-native/README.md) and [APK signing](docs/android-signing.md).
 
-## Legacy code and documentation
+## Documentation
 
-The previous Windows desktop code is in `desktop.py`, `artfinder/`, `sources/`, and `templates/`. For changes to that code, use Python 3.12 and run the checks from the repository root.
-
-```powershell
-py -3.12 -m venv venv
-venv\Scripts\python -m pip install -r requirements-dev.txt
-venv\Scripts\python -m unittest discover -s tests -v
-venv\Scripts\python -m ruff check .
-```
-
-Update both English and Brazilian Portuguese when changing user-facing text. Record significant architecture decisions under [docs/adr/](docs/adr/).
+Update both English and Brazilian Portuguese when changing user-facing text. Use the [documentation index](docs/README.md) to find the relevant guide.
 
 ## Security and privacy
 

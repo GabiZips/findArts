@@ -1,41 +1,45 @@
-# ArtFinder: contrato de interface
+# Diretrizes de interface do ArtFinder
 
-Preservar o estilo existente. O redesenho visual anterior foi rejeitado; não
-reintroduzir sua paleta, fontes ou extração de CSS sem aprovação. Melhorar
-primeiro hierarquia, espaçamento, áreas clicáveis e previsibilidade.
+Mantenha a hierarquia visual, os espaçamentos e as áreas clicáveis consistentes.
+Use os componentes da [interface egui](../desktop-rust/src/interface.rs) no
+Windows e os componentes e o tema do [cliente Android](../android-native/README.md)
+no Jetpack Compose.
 
 ## Artes e privacidade
 
-- Uma ação tem um efeito: revelar, abrir, guardar, baixar e ocultar não se combinam.
-- Na grade, tocar na área protegida revela apenas aquela arte; não abre o viewer.
-- Depois de revelada, tocar abre. Um botão visível de ocultar permite protegê-la
-  novamente, na grade e no viewer, sem depender de hover ou de duplo clique.
+- Mantenha revelar, abrir, guardar, baixar e ocultar como ações distintas.
+- Na grade, a primeira ação sobre uma arte protegida revela a imagem. A próxima
+  abre o visualizador. Ofereça um controle de ocultar na grade e no visualizador.
 - Não usar multisseleção de artes, checkbox, Shift ou modo de seleção por toque longo.
 - Guardar e baixar são ações individuais e visíveis; escolher coleções continua permitido.
 - Cartões usam botões com texto Guardar/Baixar, sem botão redundante de ampliar.
-- Ver na fonte, SauceNAO e remoções ficam no menu de opções; Escape e clique fora fecham o menu.
-- Artista é o texto principal do rodapé; fonte, classificação e resolução ficam menores.
+- Use o menu de opções para abrir a publicação original e para ações como
+  remover ou bloquear. No Windows, permita fechar o menu com Escape.
+- Dê prioridade ao nome do artista no cartão. Fonte, classificação e resolução
+  são informações secundárias.
 - Rolagem e arrasto não devem revelar conteúdo. Usar os controles/gestos nativos.
-- Estado de revelação só vive na memória, identificado por fonte + ID. Não vai
-  para configuração, conta, backup, saved instance state ou disco.
-- Reativar a proteção global limpa todas as revelações. Proteger também vídeos
-  e comparação; no Android, conteúdo oculto não é composto nem carregado.
+- Guarde o estado de revelação apenas em memória, com identificação por
+  fonte e ID. Reativar a proteção global limpa as revelações.
+- Aplique a proteção à grade e ao visualizador, incluindo vídeos. Exiba um
+  marcador de conteúdo protegido até a pessoa revelar a arte.
 
 ## Legibilidade e acesso
 
-- Alvos de 44 CSS px no web e 48 dp no Android; foco visível e ativação por teclado.
-- Botões para ações, links para navegação. Sem botões aninhados.
-- Manter português/inglês, semântica acessível e labels explícitos em sincronia.
-- Evitar que controles cubram a arte ou exijam rolagem horizontal para descobri-los.
-- Respeitar reduced motion e zoom. Não adicionar fontes remotas/frameworks para
-  alterações meramente visuais.
+- No Windows, mantenha o foco visível e teste a ativação por teclado. No
+  Android, use alvos de toque de pelo menos 48 dp.
+- Use botões para ações e links para navegação.
+- Mantenha nomes acessíveis e textos explícitos em português do Brasil e inglês.
+- Preserve espaço para a arte e mantenha os controles principais visíveis em
+  janelas e telas compactas.
 
 ## Validação
 
-Testar em navegador real a 1440 e 390 px com formas geométricas sintéticas:
-revelar, abrir, ocultar, selecionar, navegar, ordenar, reativar proteção e teclado.
-Capturar e inspecionar screenshots. Compilar Android com Java 17/SDK 36 e separar
-isso de testes de gestos em aparelho/emulador.
+- Windows. Rode os testes Cargo. Confira em janelas compactas e amplas como
+  buscar, ordenar, revelar, abrir e ocultar artes. Teste também com teclado.
+- Android. Rode os testes e o lint do Gradle e siga o
+  [roteiro em aparelho](android-device-validation.md) para verificar gestos e
+  integração com a galeria do sistema.
+- Use imagens sintéticas ou públicas para reproduzir falhas.
 
 ## Referências
 

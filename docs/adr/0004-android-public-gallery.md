@@ -32,5 +32,4 @@ permissions or raw public filesystem paths.
 - A downloaded image uses one public copy shared by ArtFinder and photo apps.
 - Removing an image outside ArtFinder can make the recorded public URI stale;
   ArtFinder treats a missing MediaStore row as already removed.
-- Desktop and Linux behavior is unchanged; the MediaStore implementation lives
-  only in the native Android project.
+- MediaStore applies to Android. The Windows app saves files under its local profile.

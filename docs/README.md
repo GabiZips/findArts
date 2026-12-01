@@ -5,33 +5,22 @@
 - [Português (Brasil)](guia.md)
 - [English](user-guide.en.md)
 
-Este diretório concentra decisões técnicas e procedimentos que não precisam
-ficar no README principal.
+## Desenvolvimento / Development
 
-## Guias
+- [Desktop Windows em Rust / Rust Windows desktop](../desktop-rust/README.md)
+- [Instalador Windows / Windows installer](../scripts/README.md)
+- [Cliente Android nativo / Native Android client](../android-native/README.md)
+- [Assinatura do Android / Android signing](android-signing.md)
+- [Validação Android em aparelho / Android device validation](android-device-validation.md)
+- [Diretrizes de interface / UI guidelines](ui-guidelines.md)
+- [Como contribuir](../CONTRIBUTING.md) · [Contributing](../CONTRIBUTING.en.md)
 
-- [Cofre nativo: decisão e ponto de retomada](adr/0009-native-credential-storage.md)
+## Decisões de arquitetura / Architecture decisions
 
-- [Preparação para publicação pública](public-release-readiness.md)
-- [Contrato de interface](ui-guidelines.md)
-- [Proposta: sincronização opcional por conta, ainda não implementada](adr/0008-optional-account-sync-proposal.md)
+- [Galeria pública no Android / Android public gallery](adr/0004-android-public-gallery.md)
+- [Pareamento local / Local pairing](adr/0005-local-device-pairing.md)
+- [Sistema visual Android / Android design system](adr/0007-android-visual-design-system.md)
 
-- [Correções de segurança, testes e próximas etapas](security-hardening.md)
-- [Assinatura do Android](android-signing.md)
-- [Validação Android em aparelho](android-device-validation.md)
-- [Atualização privada 0.10.1](update-0.10.1.md)
-- [Cliente Android nativo](../android-native/README.md)
-- [Scripts auxiliares](../scripts/README.md)
-- [Como contribuir](../CONTRIBUTING.md)
+## Versões publicadas / Releases
 
-## Decisões de arquitetura
-
-1. [Empacotamento multiplataforma](adr/0001-multiplatform-packaging.md)
-2. [Acesso local e canais de Release](adr/0002-local-access-and-release-channels.md)
-3. [Estratégia de implementação mobile](adr/0003-mobile-implementation-strategy.md)
-4. [Galeria pública do Android](adr/0004-android-public-gallery.md)
-5. [Pareamento local de dispositivos](adr/0005-local-device-pairing.md)
-6. [Monólito modular, biblioteca e coleções](adr/0006-modular-monolith-and-library.md)
-
-ADRs registram decisões já tomadas. Uma mudança incompatível deve criar um novo
-arquivo em vez de reescrever silenciosamente o histórico.
+- [Downloads e notas de versão / Downloads and release notes](https://github.com/GabiZips/findArts/releases)

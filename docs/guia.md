@@ -12,13 +12,11 @@ Abra [Releases](https://github.com/GabiZips/findArts/releases/latest) e expanda 
 | Windows x64 portátil | `ArtFinder-Windows.exe` | Abra o executável. |
 | Android 10 ou superior | `ArtFinder-Android-10-16.apk` | Abra o APK baixado e confirme a instalação. O Android pode pedir autorização para instalar apps a partir do navegador ou gerenciador de arquivos que você usou. |
 
-Os binários oficiais ficam em **Assets**. Se baixou uma compilação do GitHub Actions, extraia o ZIP antes de abrir o executável ou APK. Para experimentar a troca do desktop antigo pelo Windows em Rust antes da release, acompanhe o [PR #22 e seus checks](https://github.com/GabiZips/findArts/pull/22).
+Os binários oficiais ficam em **Assets**. Se baixou uma compilação do GitHub Actions, extraia o ZIP antes de abrir o executável ou APK.
 
 ## Fazer a primeira busca
 
 **Windows em Rust.** Vá a **Busca**, selecione **Safebooru**, digite `landscape` e clique em **Buscar**. Para combinar consultas, separe-as com ponto e vírgula. Escolha quantas páginas consultar ou marque **Até o fim**. A grade tem tamanhos **Compacta**, **Grande** e **Uma por linha**.
-
-**Windows legado v0.10.x.** Na aba **Buscar**, abra **Gerenciar categorias**, salve uma categoria com a tag `landscape`, selecione a categoria e a fonte **Safebooru**. Clique em **Buscar**.
 
 **Android.** Abra **Tags → Nova**, dê um nome à categoria e coloque `landscape` em **Tags principais dos boorus**. Salve. Em **Pesquisar**, selecione a categoria e **Safebooru**, e inicie a busca.
 
@@ -33,14 +31,14 @@ Para usar a mesma categoria em várias fontes, adicione consultas específicas, 
 
 ## Configurar fontes
 
-No Windows em Rust, abra **Configurações → Credenciais**, escolha o campo e clique em **Salvar no cofre do sistema**. No Windows legado, acesse **Stats → Configurar fontes**. No Android, use **Configurações → Fontes e credenciais**.
+No Windows, abra **Configurações → Credenciais**, escolha o campo e clique em **Salvar no cofre do sistema**. No Android, use **Configurações → Fontes e credenciais**.
 
 | Fonte | Campos necessários ou opcionais |
 | --- | --- |
 | Safebooru e e621 | Buscas públicas sem chave. |
 | Danbooru | `DANBOORU_LOGIN` e `DANBOORU_API_KEY` para autenticar. A busca pública também está disponível. |
 | Gelbooru | `GELBOORU_USER_ID` e `GELBOORU_API_KEY`. |
-| Pixiv | `PIXIV_REFRESH_TOKEN`. Veja o [assistente de autenticação](../scripts/auth/get_pixiv_token.py). |
+| Pixiv | `PIXIV_REFRESH_TOKEN`. O [assistente opcional da v0.11.0](https://github.com/GabiZips/findArts/blob/v0.11.0/scripts/auth/get_pixiv_token.py) pode obter esse token. |
 | Tumblr | `TUMBLR_API_KEY` para a busca por tags. |
 | Bluesky | `BSKY_HANDLE` e uma senha de app em `BSKY_PASSWORD`. O Windows em Rust também tenta a busca pública. |
 | DeviantArt | `DEVIANTART_CLIENT_ID` e `DEVIANTART_CLIENT_SECRET`. |
@@ -59,7 +57,7 @@ Os dados do Windows em Rust ficam em `%LOCALAPPDATA%\ArtFinder-Rust`. O perfil l
 ## Parear PC e Android
 
 1. Conecte os dois dispositivos à mesma rede privada.
-2. No Windows em Rust, abra **Configurações → Parear com outro dispositivo**. Marque **Incluir credenciais na transferência** somente se quiser enviá-las junto das categorias. Gere e copie o código. No Windows legado, abra **Stats → Parear dispositivo**.
+2. No Windows, abra **Configurações → Parear com outro dispositivo**. Marque **Incluir credenciais na transferência** somente se quiser enviá-las junto das categorias. Gere e copie o código.
 3. No Android, abra **Configurações → Parear com o PC**, cole o código, escolha **Mesclar tags** ou **Substituir tags** e toque em **Importar configuração**. **Mesclar** é a opção para conservar categorias já cadastradas no celular.
 
 O código vale por cinco minutos, funciona uma vez e transfere categorias e, se selecionadas, credenciais. Trate-o como uma senha temporária.
