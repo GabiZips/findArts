@@ -1,43 +1,43 @@
-# ArtFinder
+<p align="center">
+  <img src="assets/artfinder-icon.png" width="88" alt="ArtFinder icon">
+</p>
 
-[![Validation](https://github.com/GabiZips/findArts/actions/workflows/ci.yml/badge.svg)](https://github.com/GabiZips/findArts/actions/workflows/ci.yml)
+<h1 align="center">ArtFinder</h1>
+<p align="center">Search, save, and download artwork from multiple sources in one place.</p>
+<p align="center">
+  <a href="README.md">Português (Brasil)</a> ·
+  <a href="docs/user-guide.en.md">User guide</a> ·
+  <a href="https://github.com/GabiZips/findArts/releases/latest">Downloads</a>
+</p>
 
-[Português](README.md) · [English](README.en.md)
+## Download
 
-Search, organize, and download artwork from Danbooru, Gelbooru, Safebooru, e621, Pixiv, Tumblr, Bluesky, and DeviantArt. ArtFinder runs locally on Windows with Rust and on Android with Kotlin and Jetpack Compose.
+| Platform | Download |
+| --- | --- |
+| Windows x64 | [Installer](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Windows-Setup.exe) · [Portable](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Windows.exe) |
+| Android 10+ | [Signed APK](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Android-10-16.apk) |
 
-## Downloads
+Find every version and its `SHA256SUMS.txt` file under [Releases](https://github.com/GabiZips/findArts/releases). The links above point to the release marked **Latest**. The switch from legacy Windows to the Rust desktop is tracked in [PR #22](https://github.com/GabiZips/findArts/pull/22).
 
-- [Windows x64 installer](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Windows-Setup.exe)
-- [Windows x64 portable executable](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Windows.exe)
-- [APK for Android 10–16](https://github.com/GabiZips/findArts/releases/latest/download/ArtFinder-Android-10-16.apk)
-- [Releases and SHA256SUMS](https://github.com/GabiZips/findArts/releases)
+## Get started
 
-Find the binaries under **Assets**. Development builds are available in [GitHub Actions](https://github.com/GabiZips/findArts/actions). A fresh installation starts with no categories, and credentials are stored in the device's system vault.
+1. Install the app for your device.
+2. Start with **Safebooru** and try the tag `landscape`. On Android, save the tag under **Tags** before searching.
+3. Use **Save** to keep a post in your library, **Download** to save the file, or **Collections** to organize artwork.
 
-## Windows
+The guide covers [source setup](docs/user-guide.en.md#set-up-sources), [migration from legacy Windows](docs/user-guide.en.md#move-from-legacy-windows-to-rust), and [Android pairing](docs/user-guide.en.md#pair-pc-and-android).
 
-Search across selected sources, assign source-specific tags to categories, and follow each query through its last page. Artwork appears as sources respond. Choose among three preview sizes, filter the results, and save, download, or organize artwork in collections.
+## What you can do
 
-The Rust profile lives under `%LOCALAPPDATA%\ArtFinder-Rust`. Use **Settings → Import categories from installed ArtFinder** to copy categories, favorites, and downloads from the previous desktop version. Source credentials can be saved to the system vault from **Settings**.
+- Search Safebooru, Danbooru, Gelbooru, e621, Pixiv, Tumblr, Bluesky, and DeviantArt.
+- Use categories with source-specific tags, content filters, and a zoomable viewer.
+- Organize favorites, collections, and downloads on your device. Local pairing can transfer categories and optional credentials.
+- In Windows Rust, adjust preview size and see results as each page arrives. On native Android, swipe between artworks.
 
-To build, install stable Rust with the MSVC toolchain and the Visual Studio build tools.
+## Development
 
-```powershell
-cargo build --release --locked --manifest-path desktop-rust/Cargo.toml
-cargo test --release --locked --manifest-path desktop-rust/Cargo.toml
-```
+[Rust desktop](desktop-rust/README.md) · [Android Kotlin and Jetpack Compose](android-native/README.md) · [Technical documentation](docs/README.md) · [Contributing](CONTRIBUTING.en.md)
 
-The executable is under `desktop-rust/target/release/artfinder-desktop.exe`. With Inno Setup 6 installed, run `./scripts/build-windows-installer.ps1` to generate the installer. See the [desktop documentation](desktop-rust/README.md).
+[Report a problem](https://github.com/GabiZips/findArts/issues/new/choose) · [Security](SECURITY.md) · [License](LICENSE)
 
-## Android
-
-The native app uses Kotlin and Jetpack Compose and runs on Android 10 and newer. Downloads are saved to `Pictures/ArtFinder` through MediaStore. The viewer supports swipe navigation and zoom. To transfer categories and optional credentials, generate a pairing code in the Windows settings and import it on Android over the same local network.
-
-The release workflow signs the APK with the stable ArtFinder certificate so users can update their installation. See the [Android build guide](android-native/README.md) and [signing details](docs/android-signing.md).
-
-## Releases
-
-A `v*` tag matching the Cargo and Gradle versions triggers a release. GitHub publishes the Windows installer, the portable executable, the signed APK, and their checksums after both builds succeed.
-
-ArtFinder is an independent project with no official affiliation with the artwork providers or rights holders. [License](LICENSE)
+ArtFinder is an independent project. Respect source policies and artists’ rights.

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "User guide / Guia de uso"
+    url: "https://github.com/GabiZips/findArts/tree/main/docs"
+    about: "Installation, first search and pairing. Instalação, primeira busca e pareamento."
+  - name: "Security / Segurança"
+    url: "https://github.com/GabiZips/findArts/security/policy"
+    about: "How to report vulnerabilities privately. Como relatar vulnerabilidades em particular."
