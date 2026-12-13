@@ -40,7 +40,7 @@ class SettingsRepository(private val context: Context) {
             collections = runCatching { JsonCodec.collectionsFromJson(preferences[collectionsKey].orEmpty()) }.getOrDefault(emptyList()),
             configuredCredentials = encrypted.filterValues { vault.decrypt(it)?.isNotBlank() == true }.keys,
             searchOptions = SearchOptions(
-                pages = (preferences[searchPagesKey] ?: 5).coerceIn(1, 25),
+                pages = (preferences[searchPagesKey] ?: 5).coerceAtLeast(1),
                 includeSfw = preferences[searchSfwKey] ?: true,
                 includeSensitive = preferences[searchSensitiveKey] ?: true,
                 includeNsfw = preferences[searchNsfwKey] ?: false,
@@ -54,7 +54,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun saveSearchOptions(options: SearchOptions) {
         require(options.includeSfw || options.includeSensitive || options.includeNsfw)
         context.artFinderDataStore.edit { preferences ->
-            preferences[searchPagesKey] = options.pages.coerceIn(1, 25)
+            preferences[searchPagesKey] = options.pages.coerceAtLeast(1)
             preferences[searchSfwKey] = options.includeSfw
             preferences[searchSensitiveKey] = options.includeSensitive
             preferences[searchNsfwKey] = options.includeNsfw

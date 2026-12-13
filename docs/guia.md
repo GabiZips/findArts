@@ -18,7 +18,9 @@ Os binários oficiais ficam em **Assets**. Se baixou uma compilação do GitHub 
 
 **Windows em Rust.** Vá a **Busca**, selecione uma fonte como **Safebooru**, digite a tag que quer procurar e clique em **Buscar**. Para combinar consultas, separe-as com ponto e vírgula. Escolha quantas páginas consultar ou marque **Até o fim**. A grade tem tamanhos **Compacta**, **Grande** e **Uma por linha**.
 
-**Android.** Abra **Tags → Nova**, dê um nome à categoria e digite suas tags em **Tags principais dos boorus**. Salve. Em **Pesquisar**, selecione a categoria e a fonte, e inicie a busca.
+**Android.** Digite uma consulta em **Busca livre sem salvar** e escolha as fontes. Para reutilizar termos, crie uma categoria em **Tags → Nova**. Limpe o campo de busca livre para voltar às categorias.
+
+Nos dois apps, escolha quantas páginas consultar ou use **Até o fim**. As artes aparecem por página. Cancelar mantém os resultados recebidos. No Windows, **Guardadas** inclui os favoritos já baixados. Em Configurações, **Restaurar últimos vínculos** recupera o último índice limpo na versão 0.12.0 se os arquivos ainda existirem. **Verificar arquivos ausentes** remove vínculos quebrados.
 
 Para usar a mesma categoria em várias fontes, adicione consultas específicas, como uma escrita alternativa ou uma tradução. No Windows em Rust, abra **Configurações → Categorias e biblioteca** e escolha **Tags por categoria** para a fonte. No Android, edite a categoria em **Tags** e abra **Tags específicas por fonte**.
 
@@ -40,7 +42,7 @@ No Windows, abra **Configurações → Credenciais**, escolha o campo e clique e
 | Gelbooru | `GELBOORU_USER_ID` e `GELBOORU_API_KEY`. |
 | Pixiv | `PIXIV_REFRESH_TOKEN` da sua própria conta. |
 | Tumblr | `TUMBLR_API_KEY` para a busca por tags. |
-| Bluesky | `BSKY_HANDLE` e uma senha de app em `BSKY_PASSWORD`. O Windows em Rust também tenta a busca pública. |
+| Bluesky | `BSKY_HANDLE` e uma senha de app em `BSKY_PASSWORD`. A busca pública também funciona sem conta quando o serviço permite. |
 | DeviantArt | `DEVIANTART_CLIENT_ID` e `DEVIANTART_CLIENT_SECRET`. |
 
 Preencha os campos somente no dispositivo em que você usa o ArtFinder. Guarde tokens, chaves e senhas de aplicativo fora de Issues e capturas de tela.

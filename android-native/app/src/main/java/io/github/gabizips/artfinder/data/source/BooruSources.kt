@@ -20,14 +20,16 @@ internal class DanbooruSource : SourceClient {
         ) else emptyMap()
         category.queriesFor(source).flatMap { query ->
             buildList {
+            val seenPages = mutableSetOf<Int>()
             for (page in 1..options.pages) {
+                val start = size
                 val raw = Http.get(
                     "https://danbooru.donmai.us/posts.json",
                     mapOf("tags" to query, "limit" to if (headers.isEmpty()) 20 else 200, "page" to page),
                     headers, tracker,
                 )
                 val posts = parseArrayOrObject(raw, "posts")
-                if (posts.length() == 0) break
+                if (posts.length() == 0 || !seenPages.add(posts.toString().hashCode())) break
                 addAll((0 until posts.length()).mapNotNull { index ->
                     val post = posts.optJSONObject(index) ?: return@mapNotNull null
                     val width = post.int("image_width")
@@ -47,6 +49,7 @@ internal class DanbooruSource : SourceClient {
                         postDate = post.epochSeconds("created_at"),
                     )
                 })
+                if (size > start) tracker.publish(subList(start, size).toList())
             }
             }
         }.distinctBy { "${it.source.id}:${it.id}" }
@@ -62,16 +65,19 @@ internal class GelbooruSource : SourceClient {
         require(key.isNotBlank() && user.isNotBlank()) { "Configure GELBOORU_USER_ID e GELBOORU_API_KEY." }
         category.queriesFor(source).flatMap { query ->
             buildList {
+            val seenPages = mutableSetOf<Int>()
             for (page in 0 until options.pages) {
+                val start = size
                 val raw = Http.get("https://gelbooru.com/index.php", mapOf(
                     "page" to "dapi", "s" to "post", "q" to "index", "json" to 1,
                     "tags" to query, "limit" to 100, "pid" to page, "api_key" to key, "user_id" to user,
                 ), tracker = tracker)
                 val posts = parseArrayOrObject(raw, "post")
-                if (posts.length() == 0) break
+                if (posts.length() == 0 || !seenPages.add(posts.toString().hashCode())) break
                 addAll(booruArray(posts, category, source) { id ->
                     "https://gelbooru.com/index.php?page=post&s=view&id=$id"
                 })
+                if (size > start) tracker.publish(subList(start, size).toList())
             }
             }
         }.distinctBy { "${it.source.id}:${it.id}" }
@@ -84,16 +90,19 @@ internal class SafebooruSource : SourceClient {
     override suspend fun search(category: Category, options: SearchOptions, credentials: Map<String, String>, tracker: RequestTracker) = withContext(Dispatchers.IO) {
         category.queriesFor(source).flatMap { query ->
             buildList {
+            val seenPages = mutableSetOf<Int>()
             for (page in 0 until options.pages) {
+                val start = size
                 val raw = Http.get("https://safebooru.org/index.php", mapOf(
                     "page" to "dapi", "s" to "post", "q" to "index", "json" to 1,
                     "tags" to query, "limit" to 100, "pid" to page,
                 ), mapOf("Accept" to "application/json"), tracker)
                 val posts = parseArrayOrObject(raw, "post")
-                if (posts.length() == 0) break
+                if (posts.length() == 0 || !seenPages.add(posts.toString().hashCode())) break
                 addAll(booruArray(posts, category, source) { id ->
                     "https://safebooru.org/index.php?page=post&s=view&id=$id"
                 })
+                if (size > start) tracker.publish(subList(start, size).toList())
             }
             }
         }.distinctBy { "${it.source.id}:${it.id}" }
@@ -139,10 +148,12 @@ internal class E621Source : SourceClient {
     override suspend fun search(category: Category, options: SearchOptions, credentials: Map<String, String>, tracker: RequestTracker) = withContext(Dispatchers.IO) {
         category.queriesFor(source).flatMap { query ->
             buildList {
+            val seenPages = mutableSetOf<Int>()
             for (page in 1..options.pages) {
+                val start = size
                 val root = JSONObject(Http.get("https://e621.net/posts.json", mapOf("tags" to query, "limit" to 100, "page" to page), tracker = tracker))
                 val posts = root.optJSONArray("posts") ?: org.json.JSONArray()
-                if (posts.length() == 0) break
+                if (posts.length() == 0 || !seenPages.add(posts.toString().hashCode())) break
                 addAll((0 until posts.length()).mapNotNull { index ->
                     val post = posts.optJSONObject(index) ?: return@mapNotNull null
                     val file = post.optJSONObject("file") ?: return@mapNotNull null
@@ -168,6 +179,7 @@ internal class E621Source : SourceClient {
                         postDate = post.epochSeconds("created_at"),
                     )
                 })
+                if (size > start) tracker.publish(subList(start, size).toList())
             }
             }
         }.distinctBy { "${it.source.id}:${it.id}" }

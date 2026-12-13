@@ -161,7 +161,11 @@ fn http() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(20))
         .redirects(0)
-        .user_agent("ArtFinder/0.1 (github.com/GabiZips/findArts)")
+        .user_agent(concat!(
+            "ArtFinder/",
+            env!("CARGO_PKG_VERSION"),
+            " (github.com/GabiZips/findArts)"
+        ))
         .build()
 }
 fn body(r: Result<ureq::Response, ureq::Error>, max: u64) -> R<Vec<u8>> {

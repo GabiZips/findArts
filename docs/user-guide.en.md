@@ -18,7 +18,9 @@ Official binaries are under **Assets**. For a GitHub Actions build, extract the 
 
 **Windows in Rust.** Open **Search**, choose a source such as **Safebooru**, enter a tag of your choice, and click **Search**. To combine queries, separate them with semicolons. Set a page count or select **Until the end**. The results grid offers **Compact**, **Large**, and **One per row**.
 
-**Android.** Open **Tags → New**, name the category, and enter your tags under **Main booru tags**. Save it. In **Search**, select the category and source, then start the search.
+**Android.** Enter a query under **Search without saving** and choose sources. To reuse terms, create a category in **Tags → New**. Clear the search field to return to saved categories.
+
+Both apps support a page count or **Until the end**. Results appear page by page and remain visible after cancellation. On Windows, **Saved** includes downloaded favorites. In Settings, **Restore last download links** recovers the most recently cleared index from 0.12.0 if the files still exist. **Check for missing files** removes broken links.
 
 To use the same category across several sources, add source-specific queries such as another spelling or a translation. In Windows Rust, use **Settings → Categories and library** and select the category tags for that source. On Android, edit the category in **Tags** and open **Source-specific tags**.
 
@@ -40,7 +42,7 @@ On Windows, open **Settings → Credentials**, choose the field, and click **Sav
 | Gelbooru | `GELBOORU_USER_ID` and `GELBOORU_API_KEY`. |
 | Pixiv | `PIXIV_REFRESH_TOKEN` from your own account. |
 | Tumblr | `TUMBLR_API_KEY` for tag search. |
-| Bluesky | `BSKY_HANDLE` and an app password in `BSKY_PASSWORD`. Windows Rust also tries public search. |
+| Bluesky | `BSKY_HANDLE` and an app password in `BSKY_PASSWORD`. Both apps support public searches without an account when the service allows them. |
 | DeviantArt | `DEVIANTART_CLIENT_ID` and `DEVIANTART_CLIENT_SECRET`. |
 
 Enter credentials on the device where you use ArtFinder. Keep tokens, keys, and app passwords out of Issues and screenshots.

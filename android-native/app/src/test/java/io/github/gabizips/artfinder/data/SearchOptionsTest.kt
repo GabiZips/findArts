@@ -5,12 +5,33 @@ import io.github.gabizips.artfinder.model.ArtPost
 import io.github.gabizips.artfinder.model.ArtSource
 import io.github.gabizips.artfinder.model.Category
 import io.github.gabizips.artfinder.model.SearchOptions
+import io.github.gabizips.artfinder.data.source.RequestTracker
+import io.github.gabizips.artfinder.data.source.SourceClient
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SearchOptionsTest {
+    @Test
+    fun deliversPagesBeforeFailureAndRetainsUniquePosts() = kotlinx.coroutines.runBlocking {
+        val sizes = mutableListOf<Int>()
+        val fake = object : SourceClient {
+            override val source = ArtSource.DANBOORU
+            override suspend fun search(category: Category, options: SearchOptions,
+                credentials: Map<String, String>, tracker: RequestTracker): List<ArtPost> {
+                repeat(options.pages) { tracker.publish(listOf(post("same"), post(it.toString()))) }
+                error("offline")
+            }
+        }
+        val result = SearchRepository(mapOf(fake.source to fake)).search(
+            Category("", "test", "test"), setOf(fake.source), SearchOptions(pages = 26),
+            emptyMap(), onPage = { sizes.add(it.size) })
+        assertEquals((2..27).toList(), sizes)
+        assertEquals(27, result.posts.size)
+        assertTrue(fake.source in result.errors)
+    }
+
     private fun post(
         id: String,
         rating: String = "sfw",
@@ -59,6 +80,9 @@ class SearchOptionsTest {
         )
         val sources = setOf(ArtSource.DANBOORU, ArtSource.PIXIV, ArtSource.BLUESKY)
 
+        assertEquals(206, SearchRepository().estimateRequestCount(category, sources, 51))
+        assertEquals(Int.MAX_VALUE, SearchRepository().estimateRequestCount(category, sources, Int.MAX_VALUE))
+        assertEquals(1, applySearchOptions(listOf(post("negative", score = -3)), SearchOptions()).size)
         assertEquals(22, SearchRepository().estimateRequestCount(category, sources, 5))
     }
 

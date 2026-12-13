@@ -22,7 +22,7 @@ Veja as versões e seus arquivos `SHA256SUMS.txt` em [Releases](https://github.c
 ## Primeiros passos
 
 1. Instale o aplicativo para seu dispositivo.
-2. Escolha uma fonte como **Safebooru** e digite uma tag de sua escolha. No Android, cadastre a tag em **Tags** antes de pesquisar.
+2. Escolha uma fonte como **Safebooru** e digite uma tag de sua escolha. No Android, use **Busca livre sem salvar** ou selecione uma categoria.
 3. Use **Guardar** para manter a publicação na biblioteca, **Baixar** para salvar o arquivo ou **Coleções** para organizar as artes.
 
 Uma instalação nova começa com tags, biblioteca e credenciais vazias. O guia mostra como [configurar fontes](docs/guia.md#configurar-fontes), [migrar do Windows legado](docs/guia.md#migrar-do-windows-legado-para-rust) e [parear com o Android](docs/guia.md#parear-pc-e-android).

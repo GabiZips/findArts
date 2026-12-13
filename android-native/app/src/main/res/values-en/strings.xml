@@ -12,16 +12,11 @@
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="close">Close</string>
-    <string name="zoom_in">Zoom in</string>
-    <string name="zoom_out">Zoom out</string>
     <string name="viewer_position">%1$d of %2$d</string>
     <string name="swipe_for_next">Swipe to see the next artwork</string>
     <string name="confirm">Confirm</string>
     <string name="keep">Add to collection</string>
     <string name="download">Download to device</string>
-    <string name="select_artwork">Select artwork</string>
-    <string name="selection_count">%1$d selected</string>
-    <string name="cancel_selection">Cancel selection</string>
     <string name="batch_result">%1$d completed · %2$d failed</string>
     <string name="delete_file_title">Delete file from device?</string>
     <string name="delete_file_confirmation">The downloaded file will be deleted from Pictures/ArtFinder and the artwork removed from the library and collections. This cannot be undone.</string>
@@ -36,18 +31,15 @@
     <string name="delete_collection">Delete collection</string>
     <string name="remote_only">Kept</string>
     <string name="downloaded">Downloaded</string>
-    <string name="no_categories">No tags yet. Add one in Tags or import them from your PC.</string>
     <string name="configured">Configured</string>
     <string name="not_configured">Not configured</string>
     <string name="search_artworks">Search artwork</string>
-    <string name="search_description">Choose a character, sources and filters before searching.</string>
     <string name="source_selection">Sources</string>
     <string name="selected_sources">%1$d of %2$d selected</string>
     <string name="search_results">Results</string>
     <string name="edit_search">Edit search</string>
     <string name="hide_search">Hide search</string>
     <string name="manage_tags">Manage tags</string>
-    <string name="no_categories_title">Create your first tag</string>
     <string name="choose_tag_source">Choose a tag and at least one source.</string>
     <string name="results_placeholder">Search results will appear here.</string>
     <string name="results_placeholder_title">Ready to search</string>
@@ -143,4 +135,7 @@
     <string name="search_progress_details">Sources %1$d/%2$d · requests %3$d/%4$d estimated</string>
     <string name="search_summary">%1$d artworks · %2$d requests made</string>
     <string name="hide_artwork">Hide image</string>
+    <string name="quick_search">Search without saving</string>
+    <string name="until_end">Until the end</string>
+    <string name="unlimited_warning">Search continues until sources finish or you cancel. This can use a lot of data.</string>
 </resources>

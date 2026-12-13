@@ -15,23 +15,30 @@ internal class BlueskySource : SourceClient {
     override suspend fun search(category: Category, options: SearchOptions, credentials: Map<String, String>, tracker: RequestTracker) = withContext(Dispatchers.IO) {
         val handle = credentials["BSKY_HANDLE"].orEmpty()
         val password = credentials["BSKY_PASSWORD"].orEmpty()
-        require(handle.isNotBlank() && password.isNotBlank()) { "Configure BSKY_HANDLE e uma app password." }
-        val session = JSONObject(Http.postJson(
-            "https://bsky.social/xrpc/com.atproto.server.createSession",
-            JSONObject().put("identifier", handle).put("password", password), tracker = tracker,
-        ))
-        val token = session.getString("accessJwt")
+        val token = if (handle.isNotBlank() && password.isNotBlank()) {
+            val session = JSONObject(Http.postJson(
+                "https://bsky.social/xrpc/com.atproto.server.createSession",
+                JSONObject().put("identifier", handle).put("password", password), tracker = tracker,
+            ))
+            session.getString("accessJwt")
+        } else null
+        val host = if (token == null) "api.bsky.app" else "bsky.social"
+        val headers = if (token == null) emptyMap() else mapOf("Authorization" to "Bearer $token")
         category.queriesFor(source).flatMap { rawQuery ->
             val query = if (category.sourceTags[source.id].isNullOrEmpty()) derivedTextQuery(rawQuery) else rawQuery
             var cursor: String? = null
+            val cursors = mutableSetOf<String>()
             buildList {
+                val seenPages = mutableSetOf<Int>()
                 for (page in 0 until options.pages) {
+                    val start = size
                     val root = JSONObject(Http.get(
-                        "https://bsky.social/xrpc/app.bsky.feed.searchPosts",
+                        "https://$host/xrpc/app.bsky.feed.searchPosts",
                         mapOf("q" to query, "limit" to 100, "cursor" to cursor),
-                        mapOf("Authorization" to "Bearer $token"), tracker,
+                        headers, tracker,
                     ))
                     val posts = root.optJSONArray("posts") ?: JSONArray()
+                    if (posts.length() == 0 || !seenPages.add(posts.toString().hashCode())) break
                     for (index in 0 until posts.length()) {
                         val post = posts.optJSONObject(index) ?: continue
                         val embed = post.optJSONObject("embed") ?: continue
@@ -67,8 +74,10 @@ internal class BlueskySource : SourceClient {
                             ))
                         }
                     }
-                    cursor = root.string("cursor").takeIf(String::isNotBlank)
-                    if (cursor == null || posts.length() == 0) break
+                    if (size > start) tracker.publish(subList(start, size).toList())
+                    val next = root.string("cursor")
+                    if (next.isBlank() || !cursors.add(next)) break
+                    cursor = next
                 }
             }
         }.distinctBy { "${it.source.id}:${it.id}" }
@@ -102,12 +111,14 @@ internal class TumblrSource : SourceClient {
             tags.flatMap { tag ->
                 var before: Long? = null
                 buildList {
+                    val seenPages = mutableSetOf<Int>()
                     for (page in 0 until options.pages) {
+                        val start = size
                         val params = mutableMapOf<String, Any?>("tag" to tag, "api_key" to apiKey, "limit" to 20, "npf" to "true")
                         before?.let { params["before"] = it }
                         val root = JSONObject(Http.get("https://api.tumblr.com/v2/tagged", params, tracker = tracker))
                         val posts = root.optJSONArray("response") ?: JSONArray()
-                        if (posts.length() == 0) break
+                        if (posts.length() == 0 || !seenPages.add(posts.toString().hashCode())) break
                         val pageItems = (0 until posts.length()).flatMap { index ->
                             val post = posts.optJSONObject(index) ?: return@flatMap emptyList()
                             val postTags = post.optJSONArray("tags")?.let { array ->
@@ -126,10 +137,11 @@ internal class TumblrSource : SourceClient {
                             }
                         }
                         addAll(pageItems)
+                        if (size > start) tracker.publish(subList(start, size).toList())
                         val nextBefore = (0 until posts.length()).mapNotNull { index ->
                             posts.optJSONObject(index)?.epochSeconds("timestamp")?.takeIf { it > 0 }
                         }.minOrNull()?.minus(1)
-                        if (nextBefore == null || nextBefore == before) break
+                        if (nextBefore == null || nextBefore >= (before ?: Long.MAX_VALUE)) break
                         before = nextBefore
                     }
                 }
@@ -183,14 +195,16 @@ internal class DeviantArtSource : SourceClient {
         category.queriesFor(source).flatMap { rawQuery ->
             val tag = if (category.sourceTags[source.id].isNullOrEmpty()) derivedTextQuery(rawQuery) else rawQuery
             buildList {
+            val seenPages = mutableSetOf<Int>()
             for (page in 0 until options.pages) {
+                val start = size
                 val root = JSONObject(Http.get(
                     "https://www.deviantart.com/api/v1/oauth2/browse/tags",
-                    mapOf("tag" to tag, "offset" to page * 24, "limit" to 24, "mature_content" to "true"),
+                    mapOf("tag" to tag, "offset" to page * 24L, "limit" to 24, "mature_content" to "true"),
                     mapOf("Authorization" to "Bearer $token"), tracker,
                 ))
                 val results = root.optJSONArray("results") ?: JSONArray()
-                if (results.length() == 0) break
+                if (results.length() == 0 || !seenPages.add(results.toString().hashCode())) break
                 addAll((0 until results.length()).mapNotNull { index ->
                     val item = results.optJSONObject(index) ?: return@mapNotNull null
                     if (item.optBoolean("is_deleted")) return@mapNotNull null
@@ -214,6 +228,7 @@ internal class DeviantArtSource : SourceClient {
                         categoryKey = category.key, postDate = item.epochSeconds("published_time"),
                     )
                 })
+                if (size > start) tracker.publish(subList(start, size).toList())
                 if (!root.optBoolean("has_more", true)) break
             }
             }
