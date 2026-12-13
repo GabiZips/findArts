@@ -52,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,7 +94,6 @@ import io.github.gabizips.artfinder.ui.component.ViewerImage
 import io.github.gabizips.artfinder.ui.component.ZoomableImageViewer
 import io.github.gabizips.artfinder.ui.originalModel
 import io.github.gabizips.artfinder.ui.previewModel
-import kotlin.math.roundToInt
 
 @Composable
 fun SearchScreen(

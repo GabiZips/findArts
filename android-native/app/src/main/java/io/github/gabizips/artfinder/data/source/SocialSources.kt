@@ -15,12 +15,15 @@ internal class BlueskySource : SourceClient {
     override suspend fun search(category: Category, options: SearchOptions, credentials: Map<String, String>, tracker: RequestTracker) = withContext(Dispatchers.IO) {
         val handle = credentials["BSKY_HANDLE"].orEmpty()
         val password = credentials["BSKY_PASSWORD"].orEmpty()
-        require(handle.isNotBlank() && password.isNotBlank()) { "Configure BSKY_HANDLE e uma app password." }
-        val session = JSONObject(Http.postJson(
-            "https://bsky.social/xrpc/com.atproto.server.createSession",
-            JSONObject().put("identifier", handle).put("password", password), tracker = tracker,
-        ))
-        val token = session.getString("accessJwt")
+        val token = if (handle.isNotBlank() && password.isNotBlank()) {
+            val session = JSONObject(Http.postJson(
+                "https://bsky.social/xrpc/com.atproto.server.createSession",
+                JSONObject().put("identifier", handle).put("password", password), tracker = tracker,
+            ))
+            session.getString("accessJwt")
+        } else null
+        val host = if (token == null) "api.bsky.app" else "bsky.social"
+        val headers = if (token == null) emptyMap() else mapOf("Authorization" to "Bearer $token")
         category.queriesFor(source).flatMap { rawQuery ->
             val query = if (category.sourceTags[source.id].isNullOrEmpty()) derivedTextQuery(rawQuery) else rawQuery
             var cursor: String? = null
@@ -30,9 +33,9 @@ internal class BlueskySource : SourceClient {
                 for (page in 0 until options.pages) {
                     val start = size
                     val root = JSONObject(Http.get(
-                        "https://bsky.social/xrpc/app.bsky.feed.searchPosts",
+                        "https://$host/xrpc/app.bsky.feed.searchPosts",
                         mapOf("q" to query, "limit" to 100, "cursor" to cursor),
-                        mapOf("Authorization" to "Bearer $token"), tracker,
+                        headers, tracker,
                     ))
                     val posts = root.optJSONArray("posts") ?: JSONArray()
                     if (posts.length() == 0 || !seenPages.add(posts.toString().hashCode())) break

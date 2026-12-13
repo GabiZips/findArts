@@ -42,7 +42,7 @@ No Windows, abra **Configurações → Credenciais**, escolha o campo e clique e
 | Gelbooru | `GELBOORU_USER_ID` e `GELBOORU_API_KEY`. |
 | Pixiv | `PIXIV_REFRESH_TOKEN` da sua própria conta. |
 | Tumblr | `TUMBLR_API_KEY` para a busca por tags. |
-| Bluesky | `BSKY_HANDLE` e uma senha de app em `BSKY_PASSWORD`. O Windows em Rust também tenta a busca pública. |
+| Bluesky | `BSKY_HANDLE` e uma senha de app em `BSKY_PASSWORD`. A busca pública também funciona sem conta quando o serviço permite. |
 | DeviantArt | `DEVIANTART_CLIENT_ID` e `DEVIANTART_CLIENT_SECRET`. |
 
 Preencha os campos somente no dispositivo em que você usa o ArtFinder. Guarde tokens, chaves e senhas de aplicativo fora de Issues e capturas de tela.

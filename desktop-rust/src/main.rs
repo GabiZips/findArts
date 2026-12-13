@@ -799,7 +799,7 @@ impl App {
                     self.db.import_categories(&data["categories"])
                 })();
                 match r {
-                    Ok(n) => self.status = vec![format!("{n} categorias importadas")],
+                    Ok(n) => self.status = vec![format!("{n} {}", tr("categorias importadas"))],
                     Err(e) => self.status.push(e),
                 }
             }
@@ -889,7 +889,7 @@ impl App {
                     ui.selectable_value(
                         &mut self.kind,
                         format!("tags/{s}"),
-                        format!("Tags por categoria · {s}"),
+                        format!("{} · {s}", tr("Tags por categoria")),
                     );
                 }
             });
@@ -1014,7 +1014,7 @@ impl App {
                 ("Abrir downloads", self.db.root.join("downloads")),
                 ("Abrir pasta de dados", self.db.root.clone()),
             ] {
-                if ui.button(label).clicked() {
+                if ui.button(tr(label)).clicked() {
                     self.message(
                         std::process::Command::new(if cfg!(windows) {
                             "explorer.exe"
@@ -1053,7 +1053,7 @@ impl App {
         }
         if ui.button(tr("Verificar arquivos ausentes")).clicked() {
             match self.db.reconcile() {
-                Ok(n) => self.status = vec![format!("{n} registros atualizados")],
+                Ok(n) => self.status = vec![format!("{n} {}", tr("registros atualizados"))],
                 Err(e) => self.status.push(e),
             }
         }
@@ -1084,9 +1084,9 @@ impl App {
                             }
                         }
                     }
-                    self.status = vec![format!("{n} campos carregados para esta sessão")]
+                    self.status = vec![format!("{n} {}", tr("campos carregados para esta sessão"))]
                 }
-                Err(_) => self.status = vec!["Arquivo de configuração indisponível".into()],
+                Err(_) => self.status = vec![tr("Arquivo de configuração indisponível").into()],
             }
         }
         egui::ComboBox::from_id_salt("key")
@@ -1102,7 +1102,7 @@ impl App {
         if ui.button(tr("Remover do cofre")).clicked() {
             let r = sources::vault(&self.cred).and_then(|v| match v.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-                Err(_) => Err("Falha ao remover do cofre".into()),
+                Err(_) => Err(tr("Falha ao remover do cofre").into()),
             });
             self.message(r)
         }
@@ -1115,7 +1115,7 @@ impl App {
         {
             let r = sources::vault(&self.cred).and_then(|v| {
                 v.set_password(&self.secret)
-                    .map_err(|_| "Falha ao salvar credencial".into())
+                    .map_err(|_| tr("Falha ao salvar credencial").into())
             });
             if r.is_ok() {
                 self.secret.clear();
@@ -1267,7 +1267,7 @@ impl eframe::App for App {
                             let r = self.db.save(&v.post, &v.bytes);
                             self.message(r)
                         } else if let Some(f) = file {
-                            ui.label(format!("Salvo · {f}"));
+                            ui.label(format!("{} · {f}", tr("Salvo")));
                             if v.texture.is_none() && ui.button(tr("Reproduzir vídeo")).clicked() {
                                 let path = self.db.root.join("downloads").join(&f);
                                 let result = std::process::Command::new(if cfg!(windows) {

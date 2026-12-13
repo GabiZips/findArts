@@ -225,6 +225,16 @@ pub fn tr(s: &str) -> &str {
         "Informe uma tag ou categoria." => "Enter a tag or category.",
         "Credencial salva" => "Credential saved",
         "Configuração importada" => "Settings imported",
+        "Abrir downloads" => "Open downloads",
+        "Abrir pasta de dados" => "Open data folder",
+        "Tags por categoria" => "Tags by category",
+        "Salvo" => "Saved",
+        "categorias importadas" => "categories imported",
+        "registros atualizados" => "records updated",
+        "campos carregados para esta sessão" => "fields loaded for this session",
+        "Arquivo de configuração indisponível" => "Configuration file unavailable",
+        "Falha ao remover do cofre" => "Could not remove credential",
+        "Falha ao salvar credencial" => "Could not save credential",
         _ => s,
     }
 }

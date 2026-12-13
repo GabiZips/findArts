@@ -42,7 +42,7 @@ On Windows, open **Settings → Credentials**, choose the field, and click **Sav
 | Gelbooru | `GELBOORU_USER_ID` and `GELBOORU_API_KEY`. |
 | Pixiv | `PIXIV_REFRESH_TOKEN` from your own account. |
 | Tumblr | `TUMBLR_API_KEY` for tag search. |
-| Bluesky | `BSKY_HANDLE` and an app password in `BSKY_PASSWORD`. Windows Rust also tries public search. |
+| Bluesky | `BSKY_HANDLE` and an app password in `BSKY_PASSWORD`. Both apps support public searches without an account when the service allows them. |
 | DeviantArt | `DEVIANTART_CLIENT_ID` and `DEVIANTART_CLIENT_SECRET`. |
 
 Enter credentials on the device where you use ArtFinder. Keep tokens, keys, and app passwords out of Issues and screenshots.
