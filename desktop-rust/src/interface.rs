@@ -928,7 +928,13 @@ impl App {
                 }
                 let gap = 14.;
                 let grid = self.grid_size;
-                let available = ui.available_width() - 12.;
+                // Wrapped controls may expand their parent. Measure the drawable viewport instead.
+                let right = ui.clip_rect().right().min(ctx.screen_rect().right());
+                let available = (ui
+                    .available_width()
+                    .min(right - ui.next_widget_position().x)
+                    - 20.)
+                    .max(1.);
                 let (cols, width, height) = grid.layout(available);
                 let row_width = (width + 2.) * cols as f32 + gap * (cols - 1) as f32;
                 let inset = ((available - row_width) * 0.5).max(0.);
@@ -941,29 +947,31 @@ impl App {
                         let end = (rows.end * cols).min(posts.len());
                         self.thumbs(ctx, &posts[first..end]);
                         for row in posts[first..end].chunks(cols) {
-                            ui.allocate_ui(egui::vec2(ui.available_width(), height + 103.), |ui| {
-                                ui.horizontal_top(|ui| {
-                                    ui.spacing_mut().item_spacing.x = gap;
-                                    if inset > 1. {
-                                        ui.add_space(inset);
-                                    }
-                                    for p in row {
-                                        ui.push_id(p.key(), |ui| {
-                                            let _card = ui.allocate_ui_with_layout(
-                                                egui::vec2(width + 2., height + 103.),
-                                                egui::Layout::top_down(egui::Align::Min),
-                                                |ui| self.card(ui, ctx, p, width, height),
-                                            );
-                                            #[cfg(test)]
-                                            assert!(
-                                                _card.response.rect.right()
-                                                    <= ctx.screen_rect().right() + 1.,
-                                                "card extends past viewport"
-                                            );
-                                        });
-                                    }
-                                });
-                            });
+                            let row_size = egui::vec2(available, height + 103.);
+                            let (_, bounds) = ui.allocate_space(row_size);
+                            for (column, p) in row.iter().enumerate() {
+                                let origin = bounds.left_top()
+                                    + egui::vec2(inset + column as f32 * (width + 2. + gap), 0.);
+                                let rect = egui::Rect::from_min_size(
+                                    origin,
+                                    egui::vec2(width + 2., row_size.y),
+                                );
+                                let mut card = ui.new_child(
+                                    egui::UiBuilder::new()
+                                        .id_salt(p.key())
+                                        .max_rect(rect)
+                                        .layout(egui::Layout::top_down(egui::Align::Min)),
+                                );
+                                card.spacing_mut().item_spacing.y = 4.;
+                                self.card(&mut card, ctx, p, width, height);
+                                #[cfg(test)]
+                                assert!(
+                                    card.min_rect().right() <= ctx.screen_rect().right() + 1.,
+                                    "card extends past viewport: {:?} in {:?}",
+                                    card.min_rect(),
+                                    ctx.screen_rect()
+                                );
+                            }
                         }
                     });
             });
