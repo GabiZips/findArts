@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-internal const val USER_AGENT = "ArtFinder-Android/0.10.2 (+https://github.com/GabiZips/findArts)"
+internal const val USER_AGENT = "ArtFinder-Android/0.12.0 (+https://github.com/GabiZips/findArts)"
 
 internal val AI_TAGS = setOf(
     "ai_generated", "ai-generated", "ai_art", "stable_diffusion", "novelai",
@@ -47,6 +47,7 @@ internal interface SourceClient {
 }
 
 internal class RequestTracker(private val onChanged: (Int) -> Unit = {}) {
+    var publish: suspend (List<ArtPost>) -> Unit = {}
     private val requests = AtomicInteger(0)
     val count: Int get() = requests.get()
     fun requestStarted() = onChanged(requests.incrementAndGet())

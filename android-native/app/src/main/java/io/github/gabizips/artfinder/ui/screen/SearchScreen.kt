@@ -115,17 +115,16 @@ fun SearchScreen(
     val context = LocalContext.current
     val unknownArtist = stringResource(R.string.unknown_artist)
     LaunchedEffect(settings.searchOptions) { draftOptions = settings.searchOptions }
-    LaunchedEffect(state.posts.size) {
-        if (state.posts.isNotEmpty()) controlsExpanded = false
-    }
+    var query by remember { mutableStateOf("") }
+    val temporary = query.trim().takeIf { it.any { ch -> !ch.isWhitespace() && ch != ';' } }?.let { Category("", it, it) }
     LaunchedEffect(settings.categories, state.selectedCategory) {
         if (state.selectedCategory == null && settings.categories.isNotEmpty()) viewModel.selectCategory(settings.categories.first().key)
     }
     val selectedCategory = settings.categories.firstOrNull { it.key == state.selectedCategory } ?: settings.categories.firstOrNull()
-    val estimate = viewModel.estimateRequests(selectedCategory, state.selectedSources, draftOptions.pages)
+    val estimate = viewModel.estimateRequests(temporary ?: selectedCategory, state.selectedSources, draftOptions.pages)
     val startSearch = {
         controlsExpanded = false
-        viewModel.search(draftOptions)
+        viewModel.search(draftOptions, temporary)
     }
 
     ArtFinderBackdrop {
@@ -135,21 +134,19 @@ fun SearchScreen(
                 enter = fadeIn(),
                 exit = fadeOut() + shrinkVertically(),
             ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SearchHero(
                         canCollapse = state.posts.isNotEmpty(),
                         onCollapse = { controlsExpanded = false },
                     )
-            if (settings.categories.isEmpty()) {
-                EmptyState(
-                    icon = Icons.Outlined.Tag,
-                    title = stringResource(R.string.no_categories_title),
-                    description = stringResource(R.string.no_categories),
-                    actionLabel = stringResource(R.string.manage_tags),
-                    onAction = onManageTags,
-                    modifier = Modifier.fillMaxWidth(),
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.quick_search)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-            } else {
+                if (settings.categories.isEmpty()) {
+                    TextButton(onClick = onManageTags) { Text(stringResource(R.string.manage_tags)) }
+                }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .94f),
@@ -158,8 +155,8 @@ fun SearchScreen(
                     shadowElevation = 2.dp,
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box {
-                    val selected = selectedCategory ?: settings.categories.first()
+                if (selectedCategory != null && temporary == null) Box {
+                    val selected = selectedCategory
                     Surface(
                         modifier = Modifier.fillMaxWidth().clickable { categoryExpanded = true },
                         shape = MaterialTheme.shapes.large,
@@ -224,13 +221,7 @@ fun SearchScreen(
                     ) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                stringResource(
-                                    R.string.search_progress_details,
-                                    state.completedSources,
-                                    state.totalSources,
-                                    state.requestCount,
-                                    state.estimatedRequests,
-                                ),
+                                progressText(state),
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -244,7 +235,7 @@ fun SearchScreen(
                         onClick = {
                             if (draftOptions.pages >= 21) confirmLargeSearch = true else startSearch()
                         },
-                        enabled = state.selectedSources.isNotEmpty(),
+                        enabled = state.selectedSources.isNotEmpty() && (temporary != null || selectedCategory != null),
                     )
                 }
                 if (state.errors.isNotEmpty()) {
@@ -262,18 +253,17 @@ fun SearchScreen(
                 }
                     }
                 }
-            }
                 }
             }
-            if (settings.categories.isNotEmpty() && !controlsExpanded && (state.loading || state.posts.isNotEmpty())) {
+            if (!controlsExpanded && (state.loading || state.posts.isNotEmpty())) {
                 CompactSearchBar(
-                    selectedCategory = selectedCategory,
+                    selectedCategory = state.activeCategory,
                     state = state,
                     onEdit = { controlsExpanded = true },
                     onCancel = viewModel::cancelSearch,
                 )
             }
-            if (settings.categories.isNotEmpty() && state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (settings.categories.isNotEmpty() && !state.loading && state.posts.isEmpty()) {
             EmptyState(
                 icon = Icons.Outlined.ImageSearch,
@@ -348,7 +338,7 @@ fun SearchScreen(
         AlertDialog(
             onDismissRequest = { confirmLargeSearch = false },
             title = { Text(stringResource(R.string.large_search_title)) },
-            text = { Text(stringResource(R.string.large_search_confirmation, draftOptions.pages, estimate)) },
+            text = { Text(if (draftOptions.pages == Int.MAX_VALUE) stringResource(R.string.unlimited_warning) else stringResource(R.string.large_search_confirmation, draftOptions.pages, estimate)) },
             confirmButton = {
                 TextButton(onClick = { confirmLargeSearch = false; startSearch() }) { Text(stringResource(R.string.continue_search)) }
             },
@@ -451,13 +441,7 @@ private fun CompactSearchBar(
                 )
                 Text(
                     if (state.loading) {
-                        stringResource(
-                            R.string.search_progress_details,
-                            state.completedSources,
-                            state.totalSources,
-                            state.requestCount,
-                            state.estimatedRequests,
-                        )
+                        progressText(state)
                     } else {
                         stringResource(R.string.search_summary, state.posts.size, state.requestCount)
                     },
@@ -500,7 +484,7 @@ private fun SearchOptionsCard(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.search_options), fontWeight = FontWeight.Bold)
                 Text(
-                    stringResource(R.string.pages_and_requests, options.pages, estimatedRequests),
+                    if (options.pages == Int.MAX_VALUE) stringResource(R.string.until_end) else stringResource(R.string.pages_and_requests, options.pages, estimatedRequests),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -518,14 +502,29 @@ private fun SearchOptionsCard(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(stringResource(R.string.search_options), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.pages_per_source, options.pages), fontWeight = FontWeight.SemiBold)
-                Slider(
-                    value = options.pages.toFloat(),
-                    onValueChange = { onOptionsChange(options.copy(pages = it.roundToInt().coerceIn(1, 25))) },
-                    valueRange = 1f..25f,
-                    steps = 23,
-                )
-                SearchWarning(options.pages, estimatedRequests)
+                val unlimited = options.pages == Int.MAX_VALUE
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.until_end), Modifier.weight(1f))
+                    Switch(checked = unlimited, onCheckedChange = {
+                        onOptionsChange(options.copy(pages = if (it) Int.MAX_VALUE else 5))
+                    })
+                }
+                if (!unlimited) {
+                    var pages by remember { mutableStateOf(options.pages.toString()) }
+                    OutlinedTextField(
+                        value = pages, singleLine = true,
+                        label = { Text(stringResource(R.string.pages_per_source, options.pages)) },
+                        onValueChange = { input ->
+                            val n = input.toIntOrNull()
+                            if (input.isEmpty()) pages = ""
+                            else if (n != null && n > 0) {
+                                pages = input
+                                onOptionsChange(options.copy(pages = n))
+                            }
+                        },
+                    )
+                    SearchWarning(options.pages, estimatedRequests)
+                }
                 Text(stringResource(R.string.content_rating), fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
@@ -593,6 +592,15 @@ private fun toggleRating(options: SearchOptions, rating: String, onChange: (Sear
         },
     )
 }
+
+@Composable
+private fun progressText(state: SearchUiState): String =
+    if (state.estimatedRequests == Int.MAX_VALUE) {
+        stringResource(R.string.search_summary, state.posts.size, state.requestCount)
+    } else {
+        stringResource(R.string.search_progress_details, state.completedSources,
+            state.totalSources, state.requestCount, state.estimatedRequests)
+    }
 
 @Composable
 private fun SearchWarning(pages: Int, requests: Int) {

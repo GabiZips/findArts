@@ -22,7 +22,7 @@ Find every version and its `SHA256SUMS.txt` file under [Releases](https://github
 ## Get started
 
 1. Install the app for your device.
-2. Choose a source such as **Safebooru** and enter a tag of your choice. On Android, add it under **Tags** before searching.
+2. Choose a source such as **Safebooru** and enter a tag of your choice. On Android, use **Search without saving** or select a category.
 3. Use **Save** to keep a post in your library, **Download** to save the file, or **Collections** to organize artwork.
 
 A fresh install starts with an empty tag list, library, and credential store. The guide covers [source setup](docs/user-guide.en.md#set-up-sources), [migration from legacy Windows](docs/user-guide.en.md#move-from-legacy-windows-to-rust), and [Android pairing](docs/user-guide.en.md#pair-pc-and-android).

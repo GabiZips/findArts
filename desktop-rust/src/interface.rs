@@ -196,6 +196,10 @@ impl App {
         if self.view == "Busca" {
             self.search_cache = std::mem::take(&mut self.results);
         }
+        if (self.view == "Busca") != (view == "Busca") {
+            std::mem::swap(&mut self.filter, &mut self.other_filter);
+            std::mem::swap(&mut self.min_score, &mut self.other_score);
+        }
         self.view = view.into();
         self.load(ctx);
         if view == "Busca" {
@@ -451,7 +455,25 @@ impl App {
     }
 
     fn filters(&mut self, ui: &mut Ui) {
-        ui.menu_button(tr("Filtros"), |ui| {
+        let count = [
+            self.classes != [true; 3],
+            self.formats != [true; 4],
+            self.days != 0,
+            self.orientation != "Todas",
+            self.min_width > 0,
+            self.min_height > 0,
+            self.min_score != i64::MIN,
+            self.color_filter,
+        ]
+        .into_iter()
+        .filter(|x| *x)
+        .count();
+        let label = if count > 0 {
+            format!("{} ({count})", tr("Filtros"))
+        } else {
+            tr("Filtros").into()
+        };
+        ui.menu_button(label, |ui| {
             ui.set_min_width(248.);
             ui.checkbox(&mut self.safe, tr("Somente seguro"));
             let old = self.protect;
@@ -927,10 +949,16 @@ impl App {
                                     }
                                     for p in row {
                                         ui.push_id(p.key(), |ui| {
-                                            ui.allocate_ui_with_layout(
+                                            let _card = ui.allocate_ui_with_layout(
                                                 egui::vec2(width + 2., height + 103.),
                                                 egui::Layout::top_down(egui::Align::Min),
                                                 |ui| self.card(ui, ctx, p, width, height),
+                                            );
+                                            #[cfg(test)]
+                                            assert!(
+                                                _card.response.rect.right()
+                                                    <= ctx.screen_rect().right() + 1.,
+                                                "card extends past viewport"
                                             );
                                         });
                                     }

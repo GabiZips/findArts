@@ -143,4 +143,7 @@
     <string name="search_progress_details">Fontes %1$d/%2$d · chamadas %3$d/%4$d estimadas</string>
     <string name="search_summary">%1$d artes · %2$d chamadas realizadas</string>
     <string name="hide_artwork">Ocultar imagem</string>
+    <string name="quick_search">Busca livre sem salvar</string>
+    <string name="until_end">Até o fim</string>
+    <string name="unlimited_warning">A busca continua até as fontes terminarem ou você cancelar. Pode consumir muitos dados.</string>
 </resources>

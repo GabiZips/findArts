@@ -143,4 +143,7 @@
     <string name="search_progress_details">Sources %1$d/%2$d · requests %3$d/%4$d estimated</string>
     <string name="search_summary">%1$d artworks · %2$d requests made</string>
     <string name="hide_artwork">Hide image</string>
+    <string name="quick_search">Search without saving</string>
+    <string name="until_end">Until the end</string>
+    <string name="unlimited_warning">Search continues until sources finish or you cancel. This can use a lot of data.</string>
 </resources>

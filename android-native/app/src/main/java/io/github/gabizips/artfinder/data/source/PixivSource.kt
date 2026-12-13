@@ -35,8 +35,11 @@ internal class PixivSource : SourceClient {
         category.queriesFor(source).flatMap { rawQuery ->
             val query = if (exact) rawQuery else derivedTextQuery(rawQuery)
             var offset: Int? = null
+            val links = mutableSetOf<String>()
             buildList {
+                val seenPages = mutableSetOf<Int>()
                 for (page in 0 until options.pages) {
+                    val start = size
                     val root = JSONObject(Http.get(
                         "https://app-api.pixiv.net/v1/search/illust",
                         mapOf(
@@ -48,6 +51,7 @@ internal class PixivSource : SourceClient {
                         pixivHeaders() + ("Authorization" to "Bearer $accessToken"), tracker,
                     ))
                     val illustrations = root.optJSONArray("illusts") ?: JSONArray()
+                    if (illustrations.length() == 0 || !seenPages.add(illustrations.toString().hashCode())) break
                     for (index in 0 until illustrations.length()) {
                         val item = illustrations.optJSONObject(index) ?: continue
                         val isAi = item.int("illust_ai_type") == 2
@@ -69,8 +73,9 @@ internal class PixivSource : SourceClient {
                             postDate = item.epochSeconds("create_date"), isAi = isAi,
                         ))
                     }
+                    if (size > start) tracker.publish(subList(start, size).toList())
                     val next = root.string("next_url")
-                    if (next.isBlank()) break
+                    if (next.isBlank() || !links.add(next)) break
                     offset = Regex("[?&]offset=(\\d+)").find(next)?.groupValues?.get(1)?.toIntOrNull()
                         ?: ((offset ?: 0) + 30)
                 }

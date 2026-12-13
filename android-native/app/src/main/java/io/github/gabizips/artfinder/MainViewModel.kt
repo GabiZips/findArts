@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.update
 
 data class SearchUiState(
+    val activeCategory: Category? = null,
     val loading: Boolean = false,
     val posts: List<ArtPost> = emptyList(),
     val errors: Map<ArtSource, String> = emptyMap(),
@@ -47,8 +48,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val pairingError = MutableStateFlow(false)
     private var searchJob: Job? = null
     private var optionsSaveJob: Job? = null
-    private var currentSearchOptions = SearchOptions()
-    private var lastRawPosts: List<ArtPost> = emptyList()
+    @Volatile private var currentSearchOptions = SearchOptions()
+    @Volatile private var lastRawPosts: List<ArtPost> = emptyList()
 
     fun selectCategory(key: String) { searchState.value = searchState.value.copy(selectedCategory = key) }
     fun toggleSource(source: ArtSource) {
@@ -78,11 +79,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .onFailure { error -> searchState.update { state -> state.copy(message = error.message) } }
     }
 
-    fun search(optionsOverride: SearchOptions? = null) {
-        if (searchJob?.isActive == true) return
+    fun search(optionsOverride: SearchOptions? = null, temporary: Category? = null) {
+        if (searchJob?.isCompleted == false) return
         searchJob = viewModelScope.launch {
             val state = searchState.value
-            val category = settings.value.categories.firstOrNull { it.key == state.selectedCategory }
+            val category = temporary ?: settings.value.categories.firstOrNull { it.key == state.selectedCategory }
                 ?: settings.value.categories.firstOrNull()
             if (category == null || state.selectedSources.isEmpty()) {
                 searchState.value = state.copy(message = app.getString(R.string.choose_tag_source))
@@ -90,15 +91,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val options = optionsOverride ?: settings.value.searchOptions
             currentSearchOptions = options
+            lastRawPosts = emptyList()
             val estimate = container.search.estimateRequestCount(category, state.selectedSources, options.pages)
             searchState.value = state.copy(
-                loading = true, message = null, errors = emptyMap(), selectedCategory = category.key,
+                loading = true, message = null, errors = emptyMap(), activeCategory = category, posts = emptyList(),
                 estimatedRequests = estimate, requestCount = 0, completedSources = 0,
                 totalSources = state.selectedSources.size,
             )
             try {
                 val outcome = container.search.search(
                     category, state.selectedSources, options, container.settings.credentials(),
+                    onPage = { posts ->
+                        lastRawPosts = posts
+                        val filtered = applySearchOptions(posts, currentSearchOptions)
+                        searchState.update { it.copy(posts = filtered) }
+                    },
                 ) { progress ->
                     searchState.update {
                         it.copy(

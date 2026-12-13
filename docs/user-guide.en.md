@@ -18,7 +18,9 @@ Official binaries are under **Assets**. For a GitHub Actions build, extract the 
 
 **Windows in Rust.** Open **Search**, choose a source such as **Safebooru**, enter a tag of your choice, and click **Search**. To combine queries, separate them with semicolons. Set a page count or select **Until the end**. The results grid offers **Compact**, **Large**, and **One per row**.
 
-**Android.** Open **Tags → New**, name the category, and enter your tags under **Main booru tags**. Save it. In **Search**, select the category and source, then start the search.
+**Android.** Enter a query under **Search without saving** and choose sources. To reuse terms, create a category in **Tags → New**. Clear the search field to return to saved categories.
+
+Both apps support a page count or **Until the end**. Results appear page by page and remain visible after cancellation. On Windows, **Saved** includes downloaded favorites. In Settings, **Restore last download links** recovers the most recently cleared index from 0.12.0 if the files still exist. **Check for missing files** removes broken links.
 
 To use the same category across several sources, add source-specific queries such as another spelling or a translation. In Windows Rust, use **Settings → Categories and library** and select the category tags for that source. On Android, edit the category in **Tags** and open **Source-specific tags**.
 

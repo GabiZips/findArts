@@ -24,21 +24,21 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
 
-class SearchRepository {
-    private val clients: Map<ArtSource, SourceClient> = listOf(
+class SearchRepository internal constructor(private val clients: Map<ArtSource, SourceClient>) {
+    constructor() : this(listOf(
         DanbooruSource(), GelbooruSource(), SafebooruSource(), E621Source(),
         PixivSource(), TumblrSource(), BlueskySource(), DeviantArtSource(),
-    ).associateBy(SourceClient::source)
+    ).associateBy(SourceClient::source))
 
     fun estimateRequestCount(category: Category, sources: Set<ArtSource>, pages: Int): Int {
-        val safePages = pages.coerceIn(1, 25)
+        val safePages = pages.coerceAtLeast(1)
         val dataRequests = sources.sumOf { source ->
-            category.queriesFor(source).distinct().size.coerceAtLeast(1) * safePages
+            category.queriesFor(source).distinct().size.coerceAtLeast(1) * safePages.toLong()
         }
         val authenticationRequests = sources.count {
             it == ArtSource.PIXIV || it == ArtSource.BLUESKY || it == ArtSource.DEVIANTART
         }
-        return dataRequests + authenticationRequests
+        return (dataRequests + authenticationRequests).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
     suspend fun search(
@@ -46,14 +46,22 @@ class SearchRepository {
         sources: Set<ArtSource>,
         options: SearchOptions,
         credentials: Map<String, String>,
+        onPage: (List<ArtPost>) -> Unit = {},
         onProgress: (SearchProgress) -> Unit = {},
     ): SearchOutcome = supervisorScope {
-        val safeOptions = options.copy(pages = options.pages.coerceIn(1, 25), minScore = options.minScore.coerceAtLeast(0))
+        val safeOptions = options.copy(pages = options.pages.coerceAtLeast(1), minScore = options.minScore.coerceAtLeast(0))
         val completedSources = AtomicInteger(0)
         val tracker = RequestTracker { requestCount ->
             onProgress(SearchProgress(requestCount, completedSources.get(), sources.size))
         }
         onProgress(SearchProgress(totalSources = sources.size))
+        val received = linkedMapOf<Pair<ArtSource, String>, ArtPost>()
+        tracker.publish = { page ->
+            synchronized(received) {
+                for (post in page) received[post.source to post.id] = post
+                onPage(received.values.toList())
+            }
+        }
         val results = sources.mapNotNull { source -> clients[source]?.let { source to it } }.map { (source, client) ->
             async {
                 try {
@@ -68,7 +76,7 @@ class SearchRepository {
                 }
             }
         }.awaitAll()
-        val uniquePosts = results.flatMap { it.second }.distinctBy { "${it.source.id}:${it.id}" }
+        val uniquePosts = received.values.toList()
         SearchOutcome(
             posts = uniquePosts.sortedByDescending(ArtPost::score),
             errors = results.mapNotNull { (source, _, error) -> error?.let { source to it } }.toMap(),
@@ -99,7 +107,7 @@ internal fun applySearchOptions(
                 else -> options.includeSfw
             }
         }
-        .filter { it.score >= options.minScore }
+        .filter { options.minScore == 0 || it.score >= options.minScore }
         .filter { cutoff == null || (it.postDate > 0 && it.postDate >= cutoff) }
         .filterNot { it.isAi || containsAi(it.tags) }
         .sortedByDescending(ArtPost::score)

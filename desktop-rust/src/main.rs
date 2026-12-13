@@ -180,6 +180,8 @@ struct App {
     min_width: u64,
     min_height: u64,
     filter: String,
+    other_filter: String,
+    other_score: i64,
     sort: String,
     hide_downloaded: bool,
     confirm_clear: bool,
@@ -262,6 +264,8 @@ impl App {
             min_width: 0,
             min_height: 0,
             filter: String::new(),
+            other_filter: String::new(),
+            other_score: i64::MIN,
             sort: "Maior pontuação".into(),
             hide_downloaded: true,
             confirm_clear: false,
@@ -1557,6 +1561,36 @@ mod interface_tests {
     }
 
     #[test]
+    fn search_continues_in_library_and_rejects_stale_cursor() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = App::new(Library::open(dir.path()).unwrap());
+        let ctx = egui::Context::default();
+        app.query = "demo".into();
+        app.active_search = (app.query.clone(), app.source.clone(), app.selection.clone());
+        assert!(app.matches_search());
+        app.query = "second".into();
+        assert!(!app.matches_search());
+        app.pending = 1;
+        let epoch = app.search_epoch;
+        app.view = "Galeria".into();
+        app.load(&ctx);
+        app.background_tx
+            .send(Event::Page {
+                epoch,
+                query: "Safebooru|demo".into(),
+                finished: true,
+                result: Ok(sources::Page {
+                    posts: vec![Post::default()],
+                    next: Some("2".into()),
+                }),
+            })
+            .unwrap();
+        app.events(&ctx);
+        assert_eq!(app.search_cache.len(), 1);
+        assert!(app.results.is_empty());
+        assert_eq!(app.pending, 0);
+    }
+    #[test]
     fn recovery_and_visibility() {
         let dir = tempfile::tempdir().unwrap();
         let mut app = App::new(Library::open(dir.path()).unwrap());
@@ -1611,7 +1645,19 @@ mod interface_tests {
             .save(&p, include_bytes!("../../assets/artfinder-icon.png"))
             .unwrap();
         assert!(app.db.root.join("downloads").join(file).is_file());
+        for id in ["b", "c", "d"] {
+            app.db
+                .save_favorite(
+                    &Post {
+                        id: id.into(),
+                        ..p.clone()
+                    },
+                    true,
+                )
+                .unwrap();
+        }
         for (width, view) in [
+            (900., "Galeria"),
             (1160., "Busca"),
             (1160., "Galeria"),
             (610., "Galeria"),
