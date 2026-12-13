@@ -21,7 +21,7 @@ use std::{
 enum Event {
     Tags(String, String, R<String>),
     Imported(R<String>),
-    Transfer(R<serde_json::Value>),
+    Transfer(u64, R<serde_json::Value>),
     Saved(String, R<String>),
     Page {
         epoch: u64,
@@ -64,7 +64,13 @@ fn stream_pages(
 }
 
 fn bitmap(bytes: &[u8], size: u32) -> R<ColorImage> {
-    let img = library::decode(bytes)?.thumbnail(size, size).to_rgba8();
+    let img = library::decode(bytes)?;
+    let img = if img.width().max(img.height()) > size {
+        img.thumbnail(size, size)
+    } else {
+        img
+    }
+    .to_rgba8();
     Ok(ColorImage::from_rgba_unmultiplied(
         [img.width() as usize, img.height() as usize],
         img.as_raw(),
@@ -113,6 +119,8 @@ struct Viewer {
     texture: Option<TextureHandle>,
     bytes: Vec<u8>,
     zoom: f32,
+    fit: bool,
+    expanded: bool,
 }
 struct App {
     db: Library,
@@ -126,8 +134,9 @@ struct App {
     cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
     searched: bool,
     search_cache: Vec<Post>,
-    search_cursors: HashMap<String, String>,
-    search_categories: HashMap<String, String>,
+    active_search: (String, String, HashSet<String>),
+    pair_epoch: u64,
+    receive_keys: bool,
     next: HashMap<String, String>,
     selection: HashSet<String>,
     pages: u32,
@@ -207,8 +216,9 @@ impl App {
             cancelled: Default::default(),
             searched: false,
             search_cache: Vec::new(),
-            search_cursors: HashMap::new(),
-            search_categories: HashMap::new(),
+            active_search: Default::default(),
+            pair_epoch: 0,
+            receive_keys: false,
             next: HashMap::new(),
             selection: SOURCES.iter().map(|v| v.to_string()).collect(),
             pages: 1,
@@ -248,7 +258,7 @@ impl App {
             classes: [true; 3],
             formats: [true; 4],
             days: 0,
-            min_score: 0,
+            min_score: i64::MIN,
             min_width: 0,
             min_height: 0,
             filter: String::new(),
@@ -268,20 +278,25 @@ impl App {
             tolerance: 90,
         }
     }
+    fn invalidate_pair(&mut self) {
+        self.transfer = None;
+        self.receive_keys = false;
+        self.pair_epoch = self.pair_epoch.wrapping_add(1);
+    }
     fn reset(&mut self) {
         (self.tx, self.rx) = channel();
-        self.cancel_search();
+
         self.opening = None;
         self.remove_file = None;
         self.queued_thumbs.clear();
         self.failed_thumbs.clear();
         self.results.clear();
-        self.search_result_keys.clear();
+
         self.textures.clear();
         self.palette.clear();
-        self.query_categories.clear();
+
         self.status.clear();
-        self.next.clear();
+
         self.viewer = None
     }
     fn message<T>(&mut self, r: R<T>) {
@@ -298,13 +313,32 @@ impl App {
     fn hidden(&self, p: &Post) -> bool {
         self.protect && interface::classification(p) > 0 && !self.revealed.contains(&p.key())
     }
+    fn matches_search(&self) -> bool {
+        self.active_search.0 == self.query
+            && self.active_search.1 == self.source
+            && (self.source != "Selecionadas" || self.active_search.2 == self.selection)
+    }
     fn start(&mut self, ctx: &egui::Context, more: bool) {
-        if !more && self.query.trim().is_empty() {
-            self.status = vec!["Informe uma tag ou categoria.".into()];
+        let more = more && self.matches_search();
+        if self.source == "Selecionadas" && self.selection.is_empty() {
+            self.status = vec![tr("Escolha uma fonte.").into()];
+            return;
+        }
+        if !more && self.query.split([';', '\n']).all(|q| q.trim().is_empty()) {
+            self.status = vec![tr("Informe uma tag ou categoria.").into()];
             return;
         }
         let cursors = self.next.clone();
         if !more {
+            self.cancel_search();
+            self.search_result_keys.clear();
+            self.next.clear();
+            self.query_categories.clear();
+            self.active_search = (
+                self.query.clone(),
+                self.source.clone(),
+                self.selection.clone(),
+            );
             self.reset();
             self.search_pages_loaded = 0;
         }
@@ -359,7 +393,7 @@ impl App {
                 continue;
             }
             self.pending += work.len();
-            let tx = self.tx.clone();
+            let tx = self.background_tx.clone();
             let ui = ctx.clone();
             let limit = (!self.all_pages).then_some(self.pages.max(1));
             let cancelled = self.cancelled.clone();
@@ -470,6 +504,7 @@ impl App {
         }
         self.viewer_epoch = self.viewer_epoch.wrapping_add(1);
         let request = self.viewer_epoch;
+        let max_side = ctx.input(|i| i.max_texture_side) as u32;
         self.opening = Some(request);
         let path = self.local(&p);
         let tx = self.tx.clone();
@@ -480,7 +515,7 @@ impl App {
                     if library::video_ext(&b).is_some() {
                         None
                     } else {
-                        Some(bitmap(&b, 2400)?)
+                        Some(bitmap(&b, max_side)?)
                     },
                     b,
                 ))
@@ -508,6 +543,11 @@ impl App {
         }
     }
     fn visible(&self) -> Vec<Post> {
+        let details = if self.view == "Galeria" || !self.formats.iter().all(|on| *on) {
+            self.db.all_details().unwrap_or_default()
+        } else {
+            HashMap::new()
+        };
         let downloaded = if self.hide_downloaded && self.view == "Busca" {
             self.db.downloaded_keys().unwrap_or_default()
         } else {
@@ -527,13 +567,10 @@ impl App {
                     && self.classes[class]
                     && (self.days == 0 || p.date >= cutoff)
                     && (self.view != "Galeria" && self.formats.iter().all(|on| *on) || {
-                        let (favorite, file) = self.db.details(&p.key()).unwrap_or_default();
+                        let (favorite, file) = details.get(&p.key()).cloned().unwrap_or_default();
                         let gallery_match = self.view != "Galeria"
-                            || if file.is_some() {
-                                self.gallery_modes[0]
-                            } else {
-                                favorite && self.gallery_modes[1]
-                            };
+                            || (file.is_some() && self.gallery_modes[0])
+                            || (favorite && self.gallery_modes[1]);
                         gallery_match && self.formats[interface::format_index(p, file.as_deref())]
                     })
                     && !downloaded.contains(&p.key())
@@ -588,7 +625,8 @@ impl App {
                     }
                     Err(e) => self.status.push(format!("{s} · {e}")),
                 },
-                Event::Transfer(r) => match r {
+                Event::Transfer(epoch, r) => match r {
+                    _ if epoch != self.pair_epoch => continue,
                     Ok(payload) => self.transfer = Some(payload),
                     Err(e) => self.status.push(e),
                 },
@@ -626,7 +664,11 @@ impl App {
                             for mut post in page.posts {
                                 if self.search_result_keys.insert(post.key()) {
                                     post.category = category.cloned().unwrap_or_default();
-                                    self.results.push(post);
+                                    if self.view == "Busca" {
+                                        self.results.push(post);
+                                    } else {
+                                        self.search_cache.push(post);
+                                    }
                                 }
                             }
                         }
@@ -684,6 +726,8 @@ impl App {
                         post,
                         bytes,
                         zoom: 1.0,
+                        fit: true,
+                        expanded: false,
                     })
                 }
                 Event::Open(request, _, Err(e)) => {
@@ -721,7 +765,7 @@ impl App {
         }
         ui.collapsing(tr("Importar categorias do ArtFinder instalado"), |ui| {
             if ui
-                .button("Importar biblioteca, favoritos e downloads do Windows")
+                .button(tr("Importar biblioteca, favoritos e downloads do Windows"))
                 .clicked()
             {
                 let root = self.db.root.clone();
@@ -763,36 +807,54 @@ impl App {
             );
             if ui.button(tr("Gerar código (5 minutos)")).clicked() {
                 match pairing::export(&self.db, self.pair_keys) {
-                    Ok(c) => self.pair_code = c,
+                    Ok(c) => {
+                        self.invalidate_pair();
+                        self.pair_code = c
+                    }
                     Err(e) => self.status.push(e),
                 }
             }
-            ui.add(
-                egui::TextEdit::multiline(&mut self.pair_code)
-                    .hint_text(tr("Código de pareamento")),
-            );
+            if ui
+                .add(
+                    egui::TextEdit::multiline(&mut self.pair_code)
+                        .hint_text(tr("Código de pareamento")),
+                )
+                .changed()
+            {
+                self.invalidate_pair();
+            }
             if !self.pair_code.is_empty() && ui.button(tr("Copiar código")).clicked() {
                 ui.ctx().copy_text(self.pair_code.clone());
             }
             if ui.button(tr("Receber configuração")).clicked() {
+                self.invalidate_pair();
+                let epoch = self.pair_epoch;
                 let c = self.pair_code.clone();
                 let tx = self.tx.clone();
                 let ctx = ui.ctx().clone();
                 thread::spawn(move || {
-                    let _ = tx.send(Event::Transfer(pairing::fetch(&c)));
+                    let _ = tx.send(Event::Transfer(epoch, pairing::fetch(&c)));
                     ctx.request_repaint()
                 });
             }
             if let Some(payload) = &self.transfer {
                 let nc = payload["categories"].as_object().map_or(0, |v| v.len());
                 let nk = payload["credentials"].as_object().map_or(0, |v| v.len());
-                ui.label(format!("{nc} categorias e {nk} credenciais disponíveis"));
+                ui.label(format!(
+                    "{nc} {} · {nk} {}",
+                    tr("Categorias"),
+                    tr("Credenciais")
+                ));
+                if nk > 0 {
+                    ui.checkbox(&mut self.receive_keys, tr("Importar credenciais"));
+                }
+                ui.label(tr("As categorias recebidas substituem as de mesmo nome."));
                 if ui.button(tr("Aplicar configuração recebida")).clicked() {
                     let r = (|| {
                         if nc > 0 {
                             self.db.import_categories(&payload["categories"])?;
                         }
-                        if self.pair_keys {
+                        if self.receive_keys {
                             for k in sources::KEYS {
                                 if let Some(v) = payload["credentials"][k].as_str() {
                                     sources::vault(k)?
@@ -806,7 +868,7 @@ impl App {
                     if r.is_ok() {
                         self.transfer = None;
                         self.pair_code.clear();
-                        self.status = vec!["Configuração importada".into()]
+                        self.status = vec![tr("Configuração importada").into()]
                     }
                     self.message(r)
                 }
@@ -891,7 +953,7 @@ impl App {
                         self.message(self.db.set("favorite_category", &n, "1"));
                     }
                 }
-                if self.kind == "category" && ui.small_button("Mapear tags").clicked() {
+                if self.kind == "category" && ui.small_button(tr("Mapear tags")).clicked() {
                     for s in ["Pixiv", "e621"] {
                         let ctx = ui.ctx().clone();
                         let tx = self.tx.clone();
@@ -962,22 +1024,30 @@ impl App {
                 }
             }
         });
-        if ui.button("Limpar registros de downloads").clicked() {
+        if ui.button(tr("Limpar registros de downloads")).clicked() {
             self.confirm_clear = true
         }
         if self.confirm_clear {
-            ui.label("Limpar o índice de downloads? Os arquivos continuam no disco.");
+            ui.label(tr("Guardar uma cópia local dos vínculos e limpar o índice? Os arquivos continuam no disco."));
             ui.horizontal(|ui| {
-                if ui.button("Confirmar limpeza").clicked() {
-                    self.message(self.db.clear_downloads());
+                if ui.button(tr("Confirmar limpeza")).clicked() {
+                    let r = self.db.clear_downloads();
+                    self.message(r);
                     self.confirm_clear = false
                 }
-                if ui.button("Cancelar").clicked() {
+                if ui.button(tr("Cancelar")).clicked() {
                     self.confirm_clear = false
                 }
             });
         }
-        if ui.button(tr("Restaurar índice da galeria")).clicked() {
+        if ui.button(tr("Restaurar últimos vínculos")).clicked() {
+            let r = self.db.restore_downloads();
+            match r {
+                Ok(n) => self.status = vec![format!("{} · {n}", tr("Vínculos recuperados"))],
+                Err(e) => self.status.push(e),
+            }
+        }
+        if ui.button(tr("Verificar arquivos ausentes")).clicked() {
             match self.db.reconcile() {
                 Ok(n) => self.status = vec![format!("{n} registros atualizados")],
                 Err(e) => self.status.push(e),
@@ -1045,7 +1115,7 @@ impl App {
             });
             if r.is_ok() {
                 self.secret.clear();
-                self.status = vec!["Credencial salva".into()]
+                self.status = vec![tr("Credencial salva").into()]
             }
             self.message(r)
         }
@@ -1105,131 +1175,163 @@ impl eframe::App for App {
                     next = 1;
                 }
             }
-            egui::Window::new(tr("Visualizador"))
-                .open(&mut open)
-                .resizable(true)
-                .default_width(720.)
-                .show(ctx, |ui| {
+            let pos = self
+                .viewer_order
+                .iter()
+                .position(|p| p.key() == v.post.key());
+            let window =
+                egui::Window::new(tr("Visualizador")).id(egui::Id::new(("viewer", v.expanded)));
+            let window = if v.expanded {
+                window.fixed_rect(ctx.screen_rect().shrink(20.))
+            } else {
+                window.default_width(720.)
+            };
+            window.open(&mut open).resizable(true).show(ctx, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    if let Some(i) = pos {
+                        ui.label(format!("{} / {}", i + 1, self.viewer_order.len()));
+                    }
+                    if ui
+                        .add_enabled(
+                            pos.is_some_and(|i| i > 0),
+                            egui::Button::new(tr("← Anterior")),
+                        )
+                        .clicked()
+                    {
+                        next = -1;
+                    }
+                    if ui
+                        .add_enabled(
+                            pos.is_some_and(|i| i + 1 < self.viewer_order.len()),
+                            egui::Button::new(tr("Próxima →")),
+                        )
+                        .clicked()
+                    {
+                        next = 1;
+                    }
+                    if self.protect
+                        && interface::classification(&v.post) > 0
+                        && ui.button(tr("Ocultar imagem")).clicked()
+                    {
+                        hide = true;
+                    }
+                });
+                ui.label(format!(
+                    "{} · {} · {} × {}",
+                    v.post.source, v.post.artist, v.post.width, v.post.height
+                ));
+                ui.horizontal(|ui| {
+                    if ui
+                        .add(egui::Slider::new(&mut v.zoom, 0.05..=4.).text(tr("Zoom")))
+                        .changed()
+                    {
+                        v.fit = false;
+                    }
+                    if ui.button(tr("Ajustar")).clicked() {
+                        v.fit = true;
+                    }
+                    ui.toggle_value(&mut v.expanded, tr("Tela cheia"));
+                    if ui.button("100%").clicked() {
+                        v.zoom = 1.;
+                        v.fit = false;
+                    }
+                });
+                let w = ui.available_width();
+                let h = ctx.screen_rect().height() * if v.expanded { 0.68 } else { 0.50 };
+                egui::ScrollArea::both().max_height(h).show(ui, |ui| {
+                    let Some(texture) = &v.texture else {
+                        ui.label(tr("Vídeo · salve o original para reproduzir"));
+                        return;
+                    };
+                    let size = texture.size_vec2();
+                    if v.fit {
+                        v.zoom = ((w / size.x).min(h / size.y) * ctx.pixels_per_point()).min(1.);
+                    }
+                    let scale = v.zoom / ctx.pixels_per_point();
+                    ui.image((texture.id(), size * scale));
+                });
+                if url::Url::parse(&v.post.page).is_ok_and(|u| u.scheme() == "https") {
+                    ui.hyperlink_to(tr("Publicação original"), &v.post.page);
+                }
+                let id = v.post.key();
+                if let Ok((mut fav, file)) = self.db.details(&id) {
                     ui.horizontal_wrapped(|ui| {
-                        if ui.button(tr("← Anterior")).clicked() {
-                            next = -1;
+                        if ui.checkbox(&mut fav, tr("Favorito")).changed() {
+                            self.save_favorite(&v.post, fav);
                         }
-                        if ui.button(tr("Próxima →")).clicked() {
-                            next = 1;
-                        }
-                        if self.protect
-                            && interface::classification(&v.post) > 0
-                            && ui.button(tr("Ocultar imagem")).clicked()
-                        {
-                            hide = true;
-                        }
-                    });
-                    ui.label(format!(
-                        "{} · {} · {} × {}",
-                        v.post.source, v.post.artist, v.post.width, v.post.height
-                    ));
-                    ui.horizontal(|ui| {
-                        ui.add(egui::Slider::new(&mut v.zoom, 0.2..=4.).text(tr("Zoom")));
-                        if ui.button("100%").clicked() {
-                            v.zoom = 1.;
-                        }
-                    });
-                    egui::ScrollArea::both()
-                        .max_height(ctx.screen_rect().height() * 0.50)
-                        .show(ui, |ui| {
-                            let Some(texture) = &v.texture else {
-                                ui.label(tr("Vídeo · salve o original para reproduzir"));
-                                return;
-                            };
-                            let size = texture.size_vec2();
-                            let scale = (650. / size.x).min(400. / size.y).min(1.) * v.zoom;
-                            ui.image((texture.id(), size * scale));
-                        });
-                    if url::Url::parse(&v.post.page).is_ok_and(|u| u.scheme() == "https") {
-                        ui.hyperlink_to(tr("Publicação original"), &v.post.page);
-                    }
-                    let id = v.post.key();
-                    if let Ok((mut fav, file)) = self.db.details(&id) {
-                        ui.horizontal_wrapped(|ui| {
-                            if ui.checkbox(&mut fav, tr("Favorito")).changed() {
-                                self.save_favorite(&v.post, fav);
-                            }
-                            if file.is_none() && ui.button(tr("Baixar original")).clicked() {
-                                let r = self.db.save(&v.post, &v.bytes);
-                                self.message(r)
-                            } else if let Some(f) = file {
-                                ui.label(format!("Salvo · {f}"));
-                                if v.texture.is_none()
-                                    && ui.button(tr("Reproduzir vídeo")).clicked()
-                                {
-                                    let path = self.db.root.join("downloads").join(&f);
-                                    let result = std::process::Command::new(if cfg!(windows) {
-                                        "explorer.exe"
-                                    } else {
-                                        "xdg-open"
-                                    })
-                                    .arg(path)
-                                    .spawn()
-                                    .map_err(|e| e.to_string());
-                                    self.message(result);
-                                }
-                            }
-                        });
-                    }
-                    ui.collapsing(tr("Organizar e exportar"), |ui| {
-                        if ui.button(tr("Bloquear publicação")).clicked() {
-                            self.message(self.db.set("post", &id, ""))
-                        }
-                        if !v.post.artist.is_empty() && ui.button(tr("Bloquear artista")).clicked()
-                        {
-                            self.message(self.db.set("artist", &v.post.artist, ""))
-                        }
-                        if self.local(&v.post).is_some()
-                            && ui.button(tr("Remover download da galeria")).clicked()
-                        {
-                            self.remove_file = Some(id.clone());
-                        }
-                        if self.remove_file.as_ref() == Some(&id) {
-                            ui.label(tr("Apagar este arquivo da galeria?"));
-                            ui.horizontal(|ui| {
-                                if ui.button(tr("Confirmar remoção")).clicked() {
-                                    let result = self.db.forget_file(&id);
-                                    self.message(result);
-                                    self.remove_file = None;
-                                }
-                                if ui.button(tr("Cancelar")).clicked() {
-                                    self.remove_file = None;
-                                }
-                            });
-                        }
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.export_path)
-                                .hint_text(tr("Caminho completo para exportar")),
-                        );
-                        if ui.button(tr("Exportar original")).clicked() {
-                            use std::io::Write;
-                            let result = std::fs::OpenOptions::new()
-                                .write(true)
-                                .create_new(true)
-                                .open(&self.export_path)
-                                .and_then(|mut f| f.write_all(&v.bytes))
+                        if file.is_none() && ui.button(tr("Baixar original")).clicked() {
+                            let r = self.db.save(&v.post, &v.bytes);
+                            self.message(r)
+                        } else if let Some(f) = file {
+                            ui.label(format!("Salvo · {f}"));
+                            if v.texture.is_none() && ui.button(tr("Reproduzir vídeo")).clicked() {
+                                let path = self.db.root.join("downloads").join(&f);
+                                let result = std::process::Command::new(if cfg!(windows) {
+                                    "explorer.exe"
+                                } else {
+                                    "xdg-open"
+                                })
+                                .arg(path)
+                                .spawn()
                                 .map_err(|e| e.to_string());
-                            self.message(result)
-                        }
-                    });
-                    ui.collapsing(tr("Coleções"), |ui| {
-                        for (n, _) in self.db.names("collection").unwrap_or_default() {
-                            let mut on = self.db.collection(&id, &n).unwrap_or(false);
-                            if ui.checkbox(&mut on, &n).changed() {
-                                let result = self.db.assign(&v.post, &n, on);
                                 self.message(result);
                             }
                         }
                     });
-                    ui.collapsing(tr("Tags"), |ui| {
-                        ui.label(&v.post.tags);
-                    });
+                }
+                ui.collapsing(tr("Organizar e exportar"), |ui| {
+                    if ui.button(tr("Bloquear publicação")).clicked() {
+                        self.message(self.db.set("post", &id, ""))
+                    }
+                    if !v.post.artist.is_empty() && ui.button(tr("Bloquear artista")).clicked() {
+                        self.message(self.db.set("artist", &v.post.artist, ""))
+                    }
+                    if self.local(&v.post).is_some()
+                        && ui.button(tr("Remover download da galeria")).clicked()
+                    {
+                        self.remove_file = Some(id.clone());
+                    }
+                    if self.remove_file.as_ref() == Some(&id) {
+                        ui.label(tr("Apagar este arquivo da galeria?"));
+                        ui.horizontal(|ui| {
+                            if ui.button(tr("Confirmar remoção")).clicked() {
+                                let result = self.db.forget_file(&id);
+                                self.message(result);
+                                self.remove_file = None;
+                            }
+                            if ui.button(tr("Cancelar")).clicked() {
+                                self.remove_file = None;
+                            }
+                        });
+                    }
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.export_path)
+                            .hint_text(tr("Caminho completo para exportar")),
+                    );
+                    if ui.button(tr("Exportar original")).clicked() {
+                        use std::io::Write;
+                        let result = std::fs::OpenOptions::new()
+                            .write(true)
+                            .create_new(true)
+                            .open(&self.export_path)
+                            .and_then(|mut f| f.write_all(&v.bytes))
+                            .map_err(|e| e.to_string());
+                        self.message(result)
+                    }
                 });
+                ui.collapsing(tr("Coleções"), |ui| {
+                    for (n, _) in self.db.names("collection").unwrap_or_default() {
+                        let mut on = self.db.collection(&id, &n).unwrap_or(false);
+                        if ui.checkbox(&mut on, &n).changed() {
+                            let result = self.db.assign(&v.post, &n, on);
+                            self.message(result);
+                        }
+                    }
+                });
+                ui.collapsing(tr("Tags"), |ui| {
+                    ui.label(&v.post.tags);
+                });
+            });
             if hide {
                 self.revealed.remove(&v.post.key());
                 self.opening = None;
@@ -1454,6 +1556,43 @@ mod interface_tests {
         assert!(app.visible().is_empty());
     }
 
+    #[test]
+    fn recovery_and_visibility() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = App::new(Library::open(dir.path()).unwrap());
+        let p = Post {
+            source: "Safebooru".into(),
+            id: "x".into(),
+            score: -3,
+            ..Default::default()
+        };
+        app.db.save_favorite(&p, true).unwrap();
+        app.db
+            .save(&p, include_bytes!("../../assets/artfinder-icon.png"))
+            .unwrap();
+        app.view = "Galeria".into();
+        app.gallery_modes = [false, true];
+        app.load(&egui::Context::default());
+        assert_eq!(app.visible().len(), 1);
+        app.min_score = 0;
+        assert!(app.visible().is_empty());
+        assert_eq!(app.db.clear_downloads().unwrap(), 1);
+        assert_eq!(app.db.clear_downloads().unwrap(), 0);
+        assert_eq!(app.db.restore_downloads().unwrap(), 1);
+        assert_eq!(app.db.restore_downloads().unwrap(), 0);
+        app.invalidate_pair();
+        app.tx
+            .send(Event::Transfer(0, Ok(serde_json::json!({}))))
+            .unwrap();
+        app.events(&egui::Context::default());
+        assert!(app.transfer.is_none());
+        app.db.import_categories(&serde_json::json!({"test":{"tags":"a","favorite":true,"source_tags":{"safebooru":["b"]}}})).unwrap();
+        app.db
+            .import_categories(&serde_json::json!({"test":{"tags":"c","favorite":false}}))
+            .unwrap();
+        assert!(app.db.names("tags/Safebooru").unwrap().is_empty());
+        assert!(app.db.names("favorite_category").unwrap().is_empty());
+    }
     #[test]
     fn interface_renders_search_and_grid_at_desktop_and_compact_sizes() {
         let dir = tempfile::tempdir().unwrap();

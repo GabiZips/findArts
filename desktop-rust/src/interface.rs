@@ -113,7 +113,7 @@ impl GridSize {
 
     fn layout(self, available: f32) -> (usize, f32, f32) {
         let minimum = match self {
-            Self::Compact => 220.,
+            Self::Compact => 250.,
             Self::Large => 290.,
             Self::Single => available,
         };
@@ -195,16 +195,11 @@ impl App {
         }
         if self.view == "Busca" {
             self.search_cache = std::mem::take(&mut self.results);
-            self.search_cursors = std::mem::take(&mut self.next);
-            self.search_categories = std::mem::take(&mut self.query_categories);
         }
         self.view = view.into();
         self.load(ctx);
         if view == "Busca" {
             self.results = std::mem::take(&mut self.search_cache);
-            self.next = std::mem::take(&mut self.search_cursors);
-            self.search_result_keys = self.results.iter().map(Post::key).collect();
-            self.query_categories = std::mem::take(&mut self.search_categories);
         }
     }
 
@@ -512,11 +507,17 @@ impl App {
                 ui.add(egui::DragValue::new(&mut self.min_width).prefix(tr("Largura ≥ ")));
                 ui.add(egui::DragValue::new(&mut self.min_height).prefix(tr("Altura ≥ ")));
             });
-            ui.add(
-                egui::DragValue::new(&mut self.min_score)
-                    .range(0..=i64::MAX)
-                    .prefix(tr("Pontuação ≥ ")),
-            );
+            let mut any = self.min_score == i64::MIN;
+            if ui.checkbox(&mut any, tr("Qualquer pontuação")).changed() {
+                self.min_score = if any { i64::MIN } else { 0 };
+            }
+            if !any {
+                ui.add(
+                    egui::DragValue::new(&mut self.min_score)
+                        .range(i64::MIN + 1..=i64::MAX)
+                        .prefix(tr("Pontuação ≥ ")),
+                );
+            }
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.color_filter, tr("Filtrar por cor"));
                 ui.color_edit_button_srgb(&mut self.color);
@@ -532,7 +533,7 @@ impl App {
                 self.orientation = "Todas".into();
                 self.min_width = 0;
                 self.min_height = 0;
-                self.min_score = 0;
+                self.min_score = i64::MIN;
                 self.color_filter = false;
                 self.filter.clear();
                 self.hide_downloaded = true;
@@ -541,7 +542,7 @@ impl App {
     }
 
     fn empty(&mut self, ui: &mut Ui, ctx: &Context) {
-        let (title, body) = if self.pending > 0 {
+        let (title, body) = if self.view == "Busca" && self.pending > 0 {
             (
                 "Buscando artes",
                 "Os resultados aparecem conforme cada fonte responde.",
@@ -688,7 +689,7 @@ impl App {
                         {
                             self.download(ctx, p.clone());
                         }
-                        ui.menu_button("⋯", |ui| {
+                        ui.menu_button("...", |ui| {
                             if self.protect
                                 && classification(p) > 0
                                 && self.revealed.contains(&id)
@@ -794,45 +795,50 @@ impl App {
                         }
                     });
                 }
-                ui.horizontal_wrapped(|ui| {
-                    ui.add_sized(
-                        [215., 32.],
-                        TextEdit::singleline(&mut self.filter).hint_text(tr("Filtrar resultados")),
-                    );
-                    self.filters(ui);
-                    egui::ComboBox::from_id_salt("sort")
-                        .selected_text(tr(&self.sort))
-                        .show_ui(ui, |ui| {
-                            for s in [
-                                "Maior pontuação",
-                                "Menor pontuação",
-                                "Em alta",
-                                "Fonte",
-                                "Categoria",
-                                "Ordem de chegada",
-                            ] {
-                                ui.selectable_value(&mut self.sort, s.into(), tr(s));
-                            }
-                        });
-                    if self.view != "Busca" && ui.button(tr("Atualizar")).clicked() {
-                        self.load(ctx);
-                    }
-                    if self.view == "Busca" {
-                        egui::ComboBox::from_id_salt("search-grid-size")
-                            .selected_text(tr(self.grid_size.label()))
+                if self.view != "Busca" || self.searched {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.add_sized(
+                            [215., 32.],
+                            TextEdit::singleline(&mut self.filter)
+                                .hint_text(tr("Filtrar resultados")),
+                        );
+                        self.filters(ui);
+                        egui::ComboBox::from_id_salt("sort")
+                            .selected_text(tr(&self.sort))
                             .show_ui(ui, |ui| {
-                                for size in [GridSize::Compact, GridSize::Large, GridSize::Single] {
-                                    ui.selectable_value(
-                                        &mut self.grid_size,
-                                        size,
-                                        tr(size.label()),
-                                    );
+                                for s in [
+                                    "Maior pontuação",
+                                    "Menor pontuação",
+                                    "Em alta",
+                                    "Fonte",
+                                    "Categoria",
+                                    "Ordem de chegada",
+                                ] {
+                                    ui.selectable_value(&mut self.sort, s.into(), tr(s));
                                 }
-                            })
-                            .response
-                            .on_hover_text(tr("Tamanho das imagens"));
-                    }
-                });
+                            });
+                        if self.view != "Busca" && ui.button(tr("Atualizar")).clicked() {
+                            self.load(ctx);
+                        }
+                        {
+                            egui::ComboBox::from_id_salt("search-grid-size")
+                                .selected_text(tr(self.grid_size.label()))
+                                .show_ui(ui, |ui| {
+                                    for size in
+                                        [GridSize::Compact, GridSize::Large, GridSize::Single]
+                                    {
+                                        ui.selectable_value(
+                                            &mut self.grid_size,
+                                            size,
+                                            tr(size.label()),
+                                        );
+                                    }
+                                })
+                                .response
+                                .on_hover_text(tr("Tamanho das imagens"));
+                        }
+                    });
+                }
                 let candidates = self.visible();
                 if self.color_filter {
                     self.analyze_colors(ctx, &candidates);
@@ -841,7 +847,9 @@ impl App {
                     .into_iter()
                     .filter(|p| self.color_matches(p))
                     .collect::<Vec<_>>();
-                self.viewer_order = posts.clone();
+                if self.viewer.is_some() || self.opening.is_some() {
+                    self.viewer_order.clone_from(&posts);
+                }
                 ui.horizontal_wrapped(|ui| {
                     if !posts.is_empty() {
                         ui.label(
@@ -853,7 +861,7 @@ impl App {
                             .strong(),
                         );
                     }
-                    if self.pending > 0 {
+                    if self.view == "Busca" && self.pending > 0 {
                         ui.spinner();
                         hint(ui, "Buscando nas fontes");
                     }
@@ -875,7 +883,13 @@ impl App {
                     if self.pending == 0
                         && !self.next.is_empty()
                         && self.view == "Busca"
-                        && ui.button(tr("Carregar mais")).clicked()
+                        && ui
+                            .button(tr(if self.matches_search() {
+                                "Carregar mais"
+                            } else {
+                                "Buscar novamente"
+                            }))
+                            .clicked()
                     {
                         self.start(ctx, true);
                     }
@@ -891,11 +905,7 @@ impl App {
                     return;
                 }
                 let gap = 14.;
-                let grid = if self.view == "Busca" {
-                    self.grid_size
-                } else {
-                    GridSize::Compact
-                };
+                let grid = self.grid_size;
                 let available = ui.available_width() - 12.;
                 let (cols, width, height) = grid.layout(available);
                 let row_width = (width + 2.) * cols as f32 + gap * (cols - 1) as f32;
@@ -917,7 +927,11 @@ impl App {
                                     }
                                     for p in row {
                                         ui.push_id(p.key(), |ui| {
-                                            self.card(ui, ctx, p, width, height)
+                                            ui.allocate_ui_with_layout(
+                                                egui::vec2(width + 2., height + 103.),
+                                                egui::Layout::top_down(egui::Align::Min),
+                                                |ui| self.card(ui, ctx, p, width, height),
+                                            );
                                         });
                                     }
                                 });

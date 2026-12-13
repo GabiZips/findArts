@@ -95,6 +95,16 @@ impl Library {
             .map_err(err)?;
         tx.commit().map_err(err)
     }
+    pub fn all_details(&self) -> R<std::collections::HashMap<String, (bool, Option<String>)>> {
+        let mut stmt = self
+            .db
+            .prepare("SELECT id,favorite,file FROM posts")
+            .map_err(err)?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))
+            .map_err(err)?;
+        rows.collect::<Result<_, _>>().map_err(err)
+    }
     pub fn details(&self, id: &str) -> R<(bool, Option<String>)> {
         self.db
             .query_row("SELECT favorite,file FROM posts WHERE id=?", [id], |r| {
@@ -282,6 +292,7 @@ impl Library {
                 params![key, cat.to_string()],
             )
             .map_err(err)?;
+            tx.execute("DELETE FROM names WHERE name=? AND (kind LIKE 'tags/%' OR kind='favorite_category')",[key]).map_err(err)?;
             if cat["favorite"] == true {
                 tx.execute(
                     "INSERT OR REPLACE INTO names VALUES('favorite_category',?,'1')",
@@ -396,13 +407,59 @@ impl Library {
         let rows = stmt.query_map([], |r| r.get(0)).map_err(err)?;
         rows.collect::<Result<_, _>>().map_err(err)
     }
-    pub fn clear_downloads(&self) -> R<usize> {
-        self.db
-            .execute(
-                "UPDATE posts SET file=NULL,hash=NULL WHERE file IS NOT NULL",
+    pub fn clear_downloads(&mut self) -> R<usize> {
+        let tx = self.db.transaction().map_err(err)?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS download_backup(id TEXT PRIMARY KEY,file TEXT,hash TEXT);",
+        )
+        .map_err(err)?;
+        let n: usize = tx
+            .query_row(
+                "SELECT count(*) FROM posts WHERE file IS NOT NULL",
                 [],
+                |r| r.get(0),
             )
-            .map_err(err)
+            .map_err(err)?;
+        if n > 0 {
+            tx.execute_batch("DELETE FROM download_backup; INSERT INTO download_backup SELECT id,file,hash FROM posts WHERE file IS NOT NULL; UPDATE posts SET file=NULL,hash=NULL WHERE file IS NOT NULL;").map_err(err)?;
+        }
+        tx.commit().map_err(err)?;
+        Ok(n)
+    }
+    pub fn restore_downloads(&mut self) -> R<usize> {
+        let tx = self.db.transaction().map_err(err)?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS download_backup(id TEXT PRIMARY KEY,file TEXT,hash TEXT);",
+        )
+        .map_err(err)?;
+        let mut count = 0;
+        {
+            let mut stmt = tx
+                .prepare("SELECT id,file,hash FROM download_backup")
+                .map_err(err)?;
+            let rows = stmt
+                .query_map([], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, Option<String>>(2)?,
+                    ))
+                })
+                .map_err(err)?;
+            for row in rows {
+                let (id, file, hash) = row.map_err(err)?;
+                if self.root.join("downloads").join(&file).is_file() {
+                    count += tx
+                        .execute(
+                            "UPDATE posts SET file=?,hash=? WHERE id=? AND file IS NULL",
+                            params![file, hash, id],
+                        )
+                        .map_err(err)?;
+                }
+            }
+        }
+        tx.commit().map_err(err)?;
+        Ok(count)
     }
 }
 
